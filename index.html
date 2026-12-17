@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 32%22%3E%3Cpath d=%22M4 24a16 16 0 0 1 32 0z%22 fill=%22%23FFC61A%22/%3E%3C/svg%3E">
+<title>Raffs Bouwplaats</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div id="spots" class="hidden"></div>
+
+<!-- Titelscherm -->
+<div id="title" class="screen">
+  <div class="title-card">
+    <div class="title-stripe"></div>
+    <h1>Raffs<br>Bouwplaats</h1>
+    <p class="title-sub">Klaar voor de klus, uitvoerder?</p>
+    <button id="startBtn" class="big-btn go">Start de klus</button>
+    <div class="title-row">
+      <button id="keurBtn" class="big-btn ghost keur-btn">De keurmeester komt</button>
+      <button id="zwaarBtn" class="big-btn ghost keur-btn zwaar-btn"><span class="zwaailicht"></span>Zware Klus</button>
+      <button id="krantBtn" class="big-btn ghost keur-btn krant-btn">Bouwkrant</button>
+    </div>
+    <p class="title-tip">Geluid aan? Zet het volume omhoog en de stilknop uit.</p>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="werkbon">
+    <span class="werkbon-label">Werkbon</span>
+    <div id="cones" class="cones"></div>
+  </div>
+  <div class="hud-right">
+    <button id="speakBtn" class="icon-btn" aria-label="Nog een keer horen">
+      <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button id="helpBtn" class="icon-btn helmet" aria-label="Hoe ging het ook alweer?">
+      <svg viewBox="0 0 40 32" width="40" height="32"><path d="M4 24a16 16 0 0 1 32 0z" fill="#FFC61A" stroke="#1d1d1d" stroke-width="2"/><rect x="2" y="23" width="36" height="5" rx="2" fill="#FFC61A" stroke="#1d1d1d" stroke-width="2"/><text x="20" y="21" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#1d1d1d">?</text></svg>
+    </button>
+    <button id="soundBtn" class="icon-btn" aria-label="Geluid aan of uit">
+      <svg viewBox="0 0 24 24" width="26" height="26"><path d="M9 18V6l11-2v12" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg>
+      <span id="soundOff" class="strike hidden"></span>
+    </button>
+    <button id="parentBtn" class="icon-btn small" aria-label="Ouders: houd ingedrukt">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 4.6.1-1.1-.1-1.1 2-1.6-2-3.4-2.4 1a8 8 0 0 0-1.9-1.1L15.5 3h-4l-.4 2.7a8 8 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.6-.1 1.1.1 1.1-2 1.6 2 3.4 2.4-1a8 8 0 0 0 1.9 1.1l.4 2.7h4l.4-2.7a8 8 0 0 0 1.9-1.1l2.4 1 2-3.4z" fill="currentColor"/></svg>
+      <svg class="hold-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Opdrachtpaneel -->
+<div id="panel" class="hidden">
+  <div class="boss">
+    <svg viewBox="0 0 100 100" class="boss-svg" aria-hidden="true">
+      <circle cx="50" cy="60" r="30" fill="#F2C49B"/>
+      <path d="M18 50a32 32 0 0 1 64 0z" fill="#FFC61A" stroke="#1d1d1d" stroke-width="3"/>
+      <rect x="12" y="47" width="76" height="9" rx="4" fill="#FFC61A" stroke="#1d1d1d" stroke-width="3"/>
+      <rect x="46" y="22" width="8" height="25" rx="3" fill="#F0A800"/>
+      <circle cx="39" cy="66" r="4" fill="#1d1d1d"/><circle cx="61" cy="66" r="4" fill="#1d1d1d"/>
+      <path d="M36 78q14 10 28 0" stroke="#7a3d1a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="30" cy="74" r="4" fill="#f09a8a" opacity=".6"/><circle cx="70" cy="74" r="4" fill="#f09a8a" opacity=".6"/>
+    </svg>
+    <span class="boss-name">Baas Bram</span>
+  </div>
+  <div class="panel-body">
+    <p id="taskText" class="task-text"></p>
+    <div id="answers" class="answers"></div>
+  </div>
+</div>
+
+<!-- Feedback-bel -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- Uitleg -->
+<div id="uitleg" class="screen hidden">
+  <div class="modal uitleg-modal">
+    <div class="modal-head">
+      <svg viewBox="0 0 100 100" class="boss-svg mini" aria-hidden="true">
+        <circle cx="50" cy="60" r="30" fill="#F2C49B"/><path d="M18 50a32 32 0 0 1 64 0z" fill="#FFC61A" stroke="#1d1d1d" stroke-width="3"/><rect x="12" y="47" width="76" height="9" rx="4" fill="#FFC61A" stroke="#1d1d1d" stroke-width="3"/><circle cx="39" cy="66" r="4" fill="#1d1d1d"/><circle cx="61" cy="66" r="4" fill="#1d1d1d"/><path d="M36 78q14 10 28 0" stroke="#7a3d1a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <h2 id="uitlegTitle">Zo ging het ook alweer</h2>
+    </div>
+    <div id="uitlegVisual" class="uitleg-visual"></div>
+    <p id="uitlegText" class="uitleg-text"></p>
+    <div class="modal-actions">
+      <button id="uitlegAgain" class="big-btn ghost">Nog een keer</button>
+      <button id="uitlegOk" class="big-btn go">Ik snap het!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Klus klaar -->
+<div id="done" class="screen hidden">
+  <div class="modal done-modal">
+    <div class="stamp">KLAAR!</div>
+    <h2>Klus geklaard!</h2>
+    <p id="doneText">Er is een stuk weg bij in je dorp.</p>
+    <div id="donePrint" class="done-print hidden">
+      <svg viewBox="0 0 40 46" class="dp-ico" aria-hidden="true"><path d="M6 2h20l8 8v34H6z" fill="#fff" stroke="#1d1d1d" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 2v8h8" fill="none" stroke="#1d1d1d" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 20h18M11 27h18M11 34h12" stroke="#1d1d1d" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <div class="dp-txt"><div class="dp-kop">Klus op papier</div><div id="dpNaam" class="dp-naam"></div><div id="dpZin" class="dp-zin"></div><div id="dpOuder" class="dp-ouder"></div></div>
+      <div class="dp-knop"><a id="dpOpen" class="big-btn ghost small" href="printbladen.pdf" target="_blank" rel="noopener">Open blad</a><button id="dpSkip" class="big-btn ghost small">Overslaan</button></div>
+    </div>
+    <p id="doneCode" class="note hidden"></p>
+    <div class="modal-actions">
+      <button id="doneMore" class="big-btn ghost">Nog een werkbon</button>
+      <button id="doneBonus" class="big-btn bonus hidden">Bonusklus: dieplader</button>
+      <button id="doneZwaar" class="big-btn ghost zwaar-btn hidden"><span class="zwaailicht"></span>Zware Klus</button>
+      <button id="doneKrant" class="big-btn ghost krant-btn">Bouwkrant</button>
+      <button id="doneStop" class="big-btn go">Bekijk je dorp</button>
+    </div>
+  </div>
+  <div id="confetti"></div>
+</div>
+
+<!-- Keuring (oefentoets) -->
+<div id="keuring" class="screen hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="sheet-title">Keuring</span>
+      <div id="kProg" class="kprog"></div>
+      <button id="kSpeak" class="round-btn" aria-label="Vraag nog een keer horen"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1d1d1d"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1d1d1d" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="kVraag" class="sheet-body">
+      <div class="k-left"><div class="k-num" id="kNum"></div><div class="k-qwrap"><div id="kPic" class="k-pic"></div><p id="kText" class="k-text"></p></div></div>
+      <div class="k-right"><div id="kAns" class="k-ans"></div><button id="kNext" class="big-btn go">Klaar</button></div>
+    </div>
+    <div id="kRapport" class="sheet-body rapport hidden">
+      <div class="k-stamp">GOEDGEKEURD</div>
+      <p class="k-score" id="kScore"></p>
+      <ul class="k-cats" id="kCats"></ul>
+      <div class="modal-actions">
+        <button id="kReview" class="big-btn ghost">Samen nakijken</button>
+        <button id="kHome" class="big-btn go">Terug naar de bouwplaats</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bouwkrant -->
+<div id="krant" class="screen hidden">
+  <div class="krant">
+    <header class="kr-mast">
+      <div class="kr-naam">De Bouwkrant</div>
+      <div class="kr-meta"><span id="krNr">Nummer 1</span><span>Voor uitvoerder Raff</span><span>Prijs: 1 schep zand</span></div>
+    </header>
+    <div class="kr-cols">
+      <article class="kr-art">
+        <h3 id="krKop" class="kr-kop"></h3>
+        <p id="krNieuws" class="kr-lees"></p>
+        <h3 id="krTitel" class="kr-kop klein"></h3>
+        <p id="krVerhaal" class="kr-lees"></p>
+        <div class="kr-voorlees">
+          <p class="note">Voor papa of mama: Raff leest de krant hardop voor. Tik op een woord dat lastig was. Tik op Start als hij begint en op Klaar als hij klaar is.</p>
+          <div class="kr-knoppen"><button id="krStart" class="big-btn go small">Start voorlezen</button><span id="krTijd" class="kr-tijd"></span></div>
+          <p id="krUit" class="kr-uit hidden"></p>
+        </div>
+      </article>
+      <aside class="kr-side">
+        <h3 class="kr-kop klein">Zo staat de bouw ervoor</h3>
+        <div id="krKaart" class="kr-kaart"></div>
+        <div id="krMach" class="kr-mach"></div>
+      </aside>
+    </div>
+    <div class="modal-actions"><button id="krClose" class="big-btn ghost">Terug</button></div>
+  </div>
+  <div id="krConfetti"></div>
+</div>
+
+<!-- Ouderscherm -->
+<div id="zwaarScr" class="screen hidden">
+  <div class="modal zwaar-modal">
+    <h2><span class="zwaailicht"></span>Zware Klus</h2>
+    <p class="zk-sub">Moeilijkere woorden. Bij elke klus verdien je een voertuig voor je remise.</p>
+    <div class="zk-grid" id="zkGrid"></div>
+    <div class="modal-actions"><button id="zwaarClose" class="big-btn ghost">Terug</button></div>
+  </div>
+</div>
+
+<div id="ouder" class="screen hidden">
+  <div class="modal ouder-modal">
+    <h2>Voor ouders</h2>
+    <div class="setting">
+      <label>Uitleg na fouten</label>
+      <div class="seg" data-key="uitleg">
+        <button data-v="on">Aan</button><button data-v="off">Uit</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>Uitleg komt na</label>
+      <div class="seg" data-key="threshold">
+        <button data-v="2">2 fouten</button><button data-v="3">3 fouten</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>Werkbon</label>
+      <div class="seg" data-key="focus">
+        <button data-v="mix">Mix</button><button data-v="shovel">Shovel</button><button data-v="graver">Minigraver</button><button data-v="kraan">Kraan</button><button data-v="dieplader">Dieplader</button><button data-v="bordjes">Bordjes</button><button data-v="woorden">Woorden</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>Bonusklus dieplader (rekenen t/m 100)</label>
+      <div class="seg" data-key="bonus">
+        <button data-v="on">Aan</button><button data-v="off">Uit</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>Hulp bij rekenen</label>
+      <div class="seg" data-key="hulp">
+        <button data-v="auto">Vanzelf</button><button data-v="altijd">Altijd</button><button data-v="nooit">Nooit</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>Printklussen na een werkbon</label>
+      <div class="seg" data-key="print">
+        <button data-v="on">Aan</button><button data-v="off">Uit</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>Zware Klus (5 extra woordklussen)</label>
+      <div class="seg" data-key="zwaar">
+        <button data-v="on">Aan</button><button data-v="off">Uit</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>Voorlezen</label>
+      <div class="seg" data-key="voice">
+        <button data-v="on">Aan</button><button data-v="off">Uit</button>
+      </div>
+    </div>
+    <div class="slinger-box">
+      <div class="slinger-head"><label>Letterslinger</label><button id="slingerAll" class="big-btn ghost small">Alles aan</button></div>
+      <p class="note">Tik een kaartje uit als Raff die klank nog niet kent. Woorden met die klank komen dan niet meer in de minigraver en de kraan. De Zware Klus heeft eigen klanken en blijft zoals hij is.</p>
+      <div id="slinger" class="slinger"></div>
+      <p class="note" id="slingerNote"></p>
+    </div>
+    <table class="stats">
+      <thead><tr><th>Onderdeel</th><th>Goed</th><th>Fout</th><th>Uitleg</th><th>Niveau</th></tr></thead>
+      <tbody id="statsBody"></tbody>
+    </table>
+    <p class="note" id="recBody"></p>
+    <p class="note">Hulp bij rekenen, Vanzelf: op niveau 1 zie je de zandhoopjes, op niveau 2 ligt er een zeil over met alleen het getal, op niveau 3 staat alleen de som op het bord. Na 2 fouten komen de rondjes terug in de uitleg. Een andere keuze geldt vanaf de volgende opdracht.</p>
+    <div class="savebox">
+      <div class="saverow"><span>Voortgangscode</span><b id="codeOut" class="code"></b></div>
+      <div class="saverow"><input id="codeIn" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="14" placeholder="Code invullen"><button id="codeGo" class="big-btn ghost small">Verder spelen</button></div>
+      <p class="note" id="codeMsg"></p>
+      <p class="note" id="saveNote"></p>
+    </div>
+    <div class="savebox printbox">
+      <div class="saverow"><span>Printbladen</span><a class="big-btn ghost small" href="printbladen.pdf" target="_blank" rel="noopener" download="Raffs-Bouwplaats-printbladen.pdf">Open de PDF</a></div>
+      <p class="note">Bouwpas, klussenkaart, rekenkleurplaat, drie lees-en-kleurplaten, verkeersbordjes, schrijfbordjes, paaltjes 1 tot 20 en opdrachtkaarten. Print op A4 op werkelijke grootte (100%).</p>
+    </div>
+    <p class="note privacy">Privacy: het spel draait helemaal in de browser. Er wordt niets opgeslagen of verstuurd, er zijn geen cookies en geen tracking, en de stemmen zijn vooraf opgenomen. De voortgangscode bevat alleen spelvoortgang.</p>
+    <div class="modal-actions">
+      <button id="ouderClose" class="big-btn go">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<div id="debug" class="hidden"></div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
