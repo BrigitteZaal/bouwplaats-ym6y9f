@@ -2426,12 +2426,20 @@ $('doneStop').onclick = () => {
   sfx.tap(); $('done').classList.add('hidden');
   goCam('dorp');
   $('taskText').innerHTML = 'Mooi dorp, uitvoerder! Morgen komt er een nieuwe werkbon.';
-  $('answers').innerHTML = '<button class="act schep" id="againBtn">Toch nog een klus</button>';
+  $('answers').innerHTML = '<button class="act terug" id="beginBtn">Terug naar het begin</button><button class="act schep" id="againBtn">Toch nog een klus</button>';
   $('panel').classList.remove('hidden');
   $('againBtn').onclick = () => { sfx.tap(); newWerkbon(); busy = false; nextTask(); };
+  $('beginBtn').onclick = () => { sfx.tap(); naarBegin(); };
   speak('Mooi dorp, uitvoerder! Morgen komt er een nieuwe werkbon.');
 };
 
+function naarBegin() {
+  stopSpeech(); busy = false; task = null; mode = 'title';
+  for (const id of ['hud', 'panel', 'spots', 'done']) $(id).classList.add('hidden');
+  if (roadPieces > 0) { const el = $('welkomTerug'); el.textContent = `Goed gewerkt, uitvoerder. Je hebt al ${roadPieces} ${roadPieces === 1 ? 'klus' : 'klussen'} geklaard.`; el.classList.remove('hidden'); }
+  $('title').classList.remove('hidden');
+  goCam('title'); updateBeacon();
+}
 /* ---------------- Zware Klus: kiezen, starten, belonen ---------------- */
 const VEH_SVG = [
   '<rect x="6" y="22" width="46" height="22" rx="3" fill="#FFC61A" stroke="#1d1d1d" stroke-width="3"/><rect x="52" y="14" width="22" height="30" rx="3" fill="#FFC61A" stroke="#1d1d1d" stroke-width="3"/><rect x="57" y="19" width="12" height="10" fill="#2b3a4a"/><rect x="82" y="24" width="34" height="18" rx="3" fill="#FFC61A" stroke="#1d1d1d" stroke-width="3"/><path d="M74 38h8" stroke="#1d1d1d" stroke-width="3"/><path d="M10 22q20-12 40 0" fill="#E9B96E" stroke="#1d1d1d" stroke-width="2"/><circle cx="18" cy="48" r="7" fill="#1d1d1d"/><circle cx="62" cy="48" r="7" fill="#1d1d1d"/><circle cx="92" cy="47" r="6" fill="#1d1d1d"/><circle cx="106" cy="47" r="6" fill="#1d1d1d"/>',
