@@ -398,10 +398,11 @@ function box(w, h, d, m, x = 0, y = 0, z = 0, parent) {
   if (parent) parent.add(mesh); return mesh;
 }
 function cyl(rt, rb, h, m, seg = 20) { const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); c.castShadow = true; c.receiveShadow = true; return c; }
-function wheel(parent, x, y, z, r = .5, w = .4) {
+function wheel(parent, x, y, z, r = .5, w = .4, asX = false) {
   const g = new THREE.Group();
-  const t = cyl(r, r, w, mat.black, 22); t.rotation.x = Math.PI / 2; g.add(t);
-  const hub = cyl(r * .5, r * .5, w + .02, mat.yellowD, 16); hub.rotation.x = Math.PI / 2; g.add(hub);
+  const rot = (m) => { if (asX) m.rotation.z = Math.PI / 2; else m.rotation.x = Math.PI / 2; };   // asX: as dwars op een wagen die in z-richting rijdt
+  const t = cyl(r, r, w, mat.black, 22); rot(t); g.add(t);
+  const hub = cyl(r * .5, r * .5, w + .02, mat.yellowD, 16); rot(hub); g.add(hub);
   g.position.set(x, y, z); parent.add(g); return g;
 }
 
@@ -540,7 +541,7 @@ function makeTruck() {
   box(2.2, .8, .12, mat.yellow, 0, .45, -1.6, bed); box(2.2, .9, .12, mat.yellow, 0, .5, 1.6, bed);
   // vakjes: dunne lijn tussen 5 en 5
   box(.03, .02, 3.1, mat.black, 0, .15, 0, bed);
-  for (const [x, z] of [[-.75, -2.4], [.75, -2.4], [-.75, -.2], [.75, -.2], [-.75, .9], [.75, .9]]) wheel(g, x * 1.25, .5, z, .5, .45);
+  for (const [x, z] of [[-.75, -2.4], [.75, -2.4], [-.75, -.2], [.75, -.2], [-.75, .9], [.75, .9]]) wheel(g, x * 1.25, .5, z, .5, .45, true);
   const piles = new THREE.Group(); bed.add(piles);
   const ghosts = new THREE.Group(); bed.add(ghosts);
   const tarp = makeTarp(2.0, 3.2); tarp.group.position.set(0, .9, 0); bed.add(tarp.group);
@@ -2397,7 +2398,7 @@ async function klusKlaar() {
     speak(PHRASES.p13); confetti();
     return;
   }
-  addRoadPiece(roadPieces); roadPieces++;
+  addRoadPiece(roadPieces); roadPieces++; save();
   await wait(1.3);
   dayCount++; save(); showCodeOnDone();
   $('doneText').textContent = roadPieces % 4 === 0
@@ -2478,7 +2479,7 @@ async function zwaarKlaar(L) {
   goCam('remise');
   await wait(1.0);
   const first = L > zwaar.earned;
-  if (first) { zwaar.earned = L; await revealVehicle(L - 1); } else await bounceVehicle(L - 1);
+  if (first) { zwaar.earned = L; save(); await revealVehicle(L - 1); } else await bounceVehicle(L - 1);
   updateBeacon(); save(); showCodeOnDone();
   const z = ZWAAR[L - 1];
   $('doneText').textContent = first ? `Je hebt ${z.naam} verdiend. ${L === 5 ? 'Nu staan alle vijf de voertuigen in je remise.' : 'Hij staat nu in je remise.'}` : `Weer een zware klus geklaard. ${z.kort} staat klaar in je remise.`;
@@ -2796,7 +2797,7 @@ function kSubmit() {
 }
 function kRapport() {
   const ok = keur.results.filter(r => r.ok).length, n = keur.results.length;
-  keur.count++;
+  keur.count++; save();
   keur.last = { ok, n, mis: [...new Set(keur.results.filter(r => !r.ok).map(r => KNAAM[r.type]))] };
   addKeurBord(keur.count - 1);
   kShow('kRapport');
@@ -2845,10 +2846,22 @@ $('keurBtn').onclick = () => { sfx.tap(); startKeuring(); };
 $('kSpeak').onclick = () => { sfx.tap(); const it = keur.items[keur.i]; if (keur.review) { const x = keur.review.list[keur.review.j]; if (x) speak(x.it.say); } else if (it && $('kNum').textContent) speak(it.say); };
 
 /* ---------------- Ouderscherm ---------------- */
-let holdT = null;
-const pb = $('parentBtn');
-pb.addEventListener('pointerdown', () => { pb.classList.add('holding'); holdT = setTimeout(() => { pb.classList.remove('holding'); openOuder(); }, 1500); });
-['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => pb.addEventListener(ev, () => { pb.classList.remove('holding'); clearTimeout(holdT); }));
+/* slot voor ouders: een keersom die een kind van 6 nog niet kan */
+let gateAns = 0;
+function openGate() {
+  const a = rand(6, 9), b = rand(6, 9); gateAns = a * b;
+  $('gateQ').textContent = `${a} × ${b} =`; $('gateIn').value = ''; $('gateMsg').textContent = '';
+  $('gate').classList.remove('hidden'); setTimeout(() => $('gateIn').focus(), 50);
+}
+function tryGate() {
+  if (Number($('gateIn').value.trim()) === gateAns) { $('gate').classList.add('hidden'); openOuder(); }
+  else { $('gateMsg').textContent = 'Dat klopt niet. Probeer het nog een keer.'; $('gateIn').value = ''; }
+}
+$('parentBtn').onclick = () => { sfx.tap(); openGate(); };
+$('ouderTitleBtn').onclick = () => { sfx.tap(); openGate(); };
+$('gateGo').onclick = tryGate;
+$('gateIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryGate(); });
+$('gateClose').onclick = () => { sfx.tap(); $('gate').classList.add('hidden'); };
 function openOuder() {
   document.querySelectorAll('.seg').forEach(seg => {
     const key = seg.dataset.key;
@@ -2867,7 +2880,7 @@ function openOuder() {
 function renderSlinger() {
   $('slinger').innerHTML = SLINGER.map(r => `<div class="sl-rij"><span class="sl-touw"></span>${r.k.map(k => `<button class="sl-kaart ${slingerUit.has(k) ? 'uit' : ''}" data-k="${k}" style="--bg:${r.bg}" aria-pressed="${!slingerUit.has(k)}"><i></i><span>${k}</span></button>`).join('')}</div>`).join('');
   $('slinger').querySelectorAll('.sl-kaart').forEach(b => b.onclick = () => {
-    const k = b.dataset.k; if (slingerUit.has(k)) slingerUit.delete(k); else slingerUit.add(k); renderSlinger();
+    const k = b.dataset.k; if (slingerUit.has(k)) slingerUit.delete(k); else slingerUit.add(k); renderSlinger(); save();
   });
   const alle = [1, 2, 3].flatMap(l => WORDS[l]); const n = alle.filter(magWoord).length;
   $('slingerNote').textContent = slingerUit.size === 0 ? `Alle klanken staan aan. De minigraver en de kraan kiezen uit ${alle.length} woorden.`
@@ -2875,7 +2888,11 @@ function renderSlinger() {
 }
 $('slingerAll').onclick = () => { slingerUit.clear(); renderSlinger(); };
 window.__slinger = { slingerUit, magWoord, pickWords };
-$('ouderClose').onclick = () => $('ouder').classList.add('hidden');
+$('ouderClose').onclick = () => { save(); $('ouder').classList.add('hidden'); };
+$('codeWis').onclick = () => {
+  if (!confirm('Alle voortgang op dit apparaat wissen? Schrijf eerst de code op als je die nog wilt bewaren.')) return;
+  saveReady = false; writeCookie('', 0); location.reload();
+};
 $('soundBtn').onclick = () => { settings.sound = !settings.sound; $('soundOff').classList.toggle('hidden', settings.sound); sfxOut(); if (settings.sound) sfx.tap(); };
 
 /* ---------------- Voortgang bewaren ----------------
@@ -2885,7 +2902,33 @@ const CODE_TYPES = ['tellen', 'erbij', 'eraf', 'splitsen', 'tien_en', 'spellen',
 const CODE_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 // De gehoste versie mag niets op het apparaat opslaan: de voortgang loopt via de code.
 const canStore = false;
-function save() { /* voortgang zit in het geheugen en in de code */ }
+/* voortgang bewaren: één functionele cookie op dit apparaat met de voortgangscode en de instellingen */
+const COOKIE = 'bouwplaats';
+let saveReady = false;
+function cookiePath() { const p = location.pathname; return p.slice(0, p.lastIndexOf('/') + 1) || '/'; }
+function writeCookie(val, maxAge) {
+  try { document.cookie = `${COOKIE}=${encodeURIComponent(val)}; max-age=${maxAge}; path=${cookiePath()}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`; } catch (e) {}
+}
+function readCookie() {
+  try { const m = document.cookie.split('; ').find(c => c.startsWith(COOKIE + '=')); return m ? JSON.parse(decodeURIComponent(m.slice(COOKIE.length + 1))) : null; } catch (e) { return null; }
+}
+const SAVE_KEYS = ['uitleg', 'threshold', 'voice', 'focus', 'bonus', 'hulp', 'zwaar', 'print'];
+function save() {
+  if (!saveReady) return;
+  const inst = {}; for (const k of SAVE_KEYS) inst[k] = settings[k];
+  writeCookie(JSON.stringify({ c: makeCode(), s: inst, w: stats.woorden.niveau, u: [...slingerUit] }), 60 * 60 * 24 * 400);
+}
+function loadSaved() {
+  const d = readCookie();
+  if (d && d.s) for (const k of SAVE_KEYS) if (d.s[k] != null) settings[k] = d.s[k];
+  if (d && Array.isArray(d.u)) d.u.forEach(k => slingerUit.add(k));
+  let ok = false;
+  if (d && d.c) ok = applyCode(d.c);
+  if (d && d.w > 1) { stats.woorden.niveau = Math.min(3, d.w); stats.woorden.instap = false; }
+  saveReady = true;
+  if (ok && roadPieces > 0) { const el = $('welkomTerug'); el.textContent = `Welkom terug, uitvoerder. Je hebt al ${roadPieces} ${roadPieces === 1 ? 'klus' : 'klussen'} geklaard.`; el.classList.remove('hidden'); }
+  save();
+}
 function rebuildDorp(road, lamps) {
   for (let i = roadPieces; i < road; i++) addRoadPiece(i, false);
   for (let i = bonusCount; i < lamps; i++) addLamp(i, false);
@@ -2935,7 +2978,7 @@ function applyCode(str) {
   save(); return true;
 }
 function renderSaveInfo() {
-  $('saveNote').textContent = 'De site kan niets op de tablet opslaan. Schrijf de code op na het spelen (hij staat ook op het klus-klaar-scherm) en vul hem de volgende keer hier in. Zonder code stroomt Raff snel in: elke som die hij meteen goed heeft, zet dat onderdeel een niveau hoger.';
+  $('saveNote').textContent = 'De voortgang wordt na elke opdracht vanzelf bewaard op dit apparaat. Speelt Raff op een ander apparaat of in een andere browser, vul dan deze code daar in. Schrijf hem voor de zekerheid op, bijvoorbeeld op de bouwpas.';
   $('codeOut').textContent = makeCode();
   $('codeMsg').textContent = '';
 }
@@ -2945,6 +2988,7 @@ $('codeGo').onclick = () => {
   if (ok) { $('codeIn').value = ''; openOuder(); $('codeMsg').textContent = 'Gelukt: Raff gaat verder waar hij was.'; }
 };
 function showCodeOnDone() {
+  save();
   const el = $('doneCode'); if (!el) return;
   el.classList.toggle('hidden', canStore);
   el.innerHTML = `Code voor de volgende keer (voor papa of mama): <b style="white-space:nowrap">${makeCode()}</b>`;
@@ -3119,5 +3163,6 @@ window.render_game_to_text = () => JSON.stringify({
   dl: { x: +dieplader.group.position.x.toFixed(2), cargo: dieplader.cargo.children.map(m => m.userData.kind || 'post'), posts: posts.map(p => p.group.visible), values: task && task.values, a: task && task.a, b: task && task.b, kind: task && task.kind },
   stats: Object.fromEntries(Object.entries(stats).map(([k, s]) => [k, { g: s.goed, f: s.fout, u: s.uitleg, n: s.niveau, e: s.errs }])),
 });
+loadSaved();
 // testhaakjes
 window.__t = { settings, stats, newWerkbon, addRoadPiece, setDorp: (r, l) => rebuildDorp(r, l), goCam, get werkbon() { return werkbon; }, get task() { return task; }, CAMS, get spel() { return spel; }, get speechEnd() { return speechEnd; } };
