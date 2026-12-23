@@ -381,3 +381,21 @@ a.big-btn{display:inline-flex;align-items:center;justify-content:center;text-dec
 .gate-row .code{font:800 1.8rem "Baloo 2",sans-serif}
 .gate-row input{width:90px;font:700 1.6rem "Baloo 2",sans-serif;text-align:center;padding:6px;border:3px solid #1d1d1d;border-radius:12px;user-select:text;-webkit-user-select:text}
 #gate{z-index:40}
+/* terug naar het begin */
+.hud-left{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+.begin-btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 16px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);font:800 18px var(--font-display);color:var(--ink);cursor:pointer}
+.begin-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.kr-top{position:sticky;top:-14px;z-index:2;background:#FBF7EE;margin:-14px -20px 6px;padding:12px 20px 10px}
+#stopVraag{z-index:40}
+.stop-acties{justify-content:center}
+@media (max-width:700px){
+  .hud-right{flex:none;gap:6px}
+  .icon-btn,.icon-btn.helmet{width:48px;height:48px}
+  .icon-btn.helmet svg{width:32px}
+  .cones{flex-wrap:wrap}.cone{width:17px;height:20px}
+}
+.begin-btn{white-space:nowrap}
+.uitleg-modal .modal-actions{gap:10px}
+.uitleg-modal .modal-actions .big-btn{font-size:clamp(17px,2.2vw,22px);padding:8px 18px;min-height:52px}
+.zwaar-modal .modal-actions{margin-top:14px}
+@media (max-width:700px){.begin-btn{font-size:16px;padding:6px 12px}.hud-left .begin-btn{margin-right:-80px}}
