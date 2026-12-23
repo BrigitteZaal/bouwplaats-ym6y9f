@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { LABELS, maxNiv, labelVan, labelIdx, doelIdx, WAT, NIV, QPIECES, QPHRASES, wijkNamen, wijkBouw, maakSom } from './stof.js?v=6';
+import { SPELW, REGELS, LEESW, STUKJES, WBET, TEKSTEN, VERHALEN2 } from './taalstof.js?v=6';
 
 /* =========================================================
    Raffs Bouwplaats — stap 2: shovel (rekenen), minigraver (spellen), kraan (lezen)
@@ -12,22 +14,29 @@ const ease = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 /* ---------------- Instellingen & voortgang (alleen in geheugen) ---------------- */
 const settings = { uitleg: 'on', threshold: '2', voice: 'on', sound: true, focus: 'mix', bonus: 'on', hulp: 'auto', zwaar: 'on', print: 'on' };
 const TYPES = {
-  tellen:   { naam: 'Tellen tot 10' },
-  erbij:    { naam: 'Erbij tot 10' },
-  eraf:     { naam: 'Eraf tot 10' },
-  splitsen: { naam: 'Aanvullen / splitsen' },
-  tien_en:  { naam: '10 en nog wat (tot 20)' },
-  spellen:  { naam: 'Spellen (minigraver)' },
-  lezen:    { naam: 'Woorden lezen (kraan)' },
-  sprong:   { naam: 'Bonus: sprongen 2, 5, 10' },
-  tiental:  { naam: 'Bonus: tiental aanvullen' },
-  tientallen: { naam: 'Bonus: hele tientallen' },
-  verhaal:  { naam: 'Bonus: verhaaltjessommen' },
-  bordjes:  { naam: 'Briefjes lezen (bordjes)' },
-  woorden:  { naam: 'Woordenschat (bouwkeet)' },
+  tellen:   { naam: 'Getallen en tellen' },
+  erbij:    { naam: 'Plussommen' },
+  eraf:     { naam: 'Minsommen' },
+  splitsen: { naam: 'Aanvullen en splitsen' },
+  tien_en:  { naam: 'Tientallen en lossen' },
+  tientallen: { naam: 'Rekenen met tientallen' },
+  tiental:  { naam: 'Aanvullen tot een tiental' },
+  sprong:   { naam: 'Sprongen en tafels' },
+  verhaal:  { naam: 'Verhaaltjessommen' },
+  klok:     { naam: 'Klokkijken' },
+  geld:     { naam: 'Geld' },
+  meten:    { naam: 'Meten en kalender' },
+  spellen:  { naam: 'Spelling' },
+  lezen:    { naam: 'Woorden lezen' },
+  bordjes:  { naam: 'Lezen en begrijpen' },
+  woorden:  { naam: 'Woordenschat' },
 };
+const TAFEL = ['klok', 'geld', 'meten'];
+const REKENEN = ['tellen', 'erbij', 'eraf', 'splitsen', 'tien_en', 'tientallen', 'tiental', 'sprong', 'verhaal', 'klok', 'geld', 'meten'];
+const TAAL = ['spellen', 'lezen', 'bordjes', 'woorden'];
 const stats = {};
-for (const k in TYPES) stats[k] = { goed: 0, fout: 0, uitleg: 0, niveau: 1, errs: 0, streak: 0, instap: true };
+/* hist: de laatste 10 eerste pogingen op deze stap; dag: laatst geoefend; geh: wanneer M3, E3, M4 en E4 gehaald zijn */
+for (const k in TYPES) stats[k] = { goed: 0, fout: 0, uitleg: 0, niveau: 1, errs: 0, streak: 0, instap: true, hist: [], dag: 0, geh: [0, 0, 0, 0], klaar: false };
 let roadPieces = 0;
 
 /* ---------------- Spraak ----------------
@@ -37,6 +46,16 @@ let roadPieces = 0;
 const CLIPS = {"doe zoveel scheppen zand in de kiepwagen": "z0", "tik op schep tik op klaar als ze er allemaal in zitten": "z1", "in de kiepwagen zitten al": "z2", "er komen nog bij": "z3", "hoeveel zijn het er nu": "z4", "in de kiepwagen zitten": "z5", "er gaan af": "z6", "hoeveel zijn er nog over": "z7", "hoeveel is": "z8", "plus": "z9", "min": "z10", "op het bord staat": "z11", "hoeveel moeten er nog bij": "z12", "deze kiepwagen is vol daar zitten er tien in in de andere zitten": "z13", "hoeveel zijn het samen": "z14", "dat is tien en hoeveel": "z15", "goed zo": "z16", "top": "z17", "knap gedaan": "z18", "super": "z19", "prima": "z20", "helemaal goed": "z21", "bijna kijk nog eens goed": "z22", "je hebt er nu": "z23", "er moeten er meer in": "z24", "dat zijn er te veel": "z25", "tel elke schep hardop mee een twee drie je stopt bij het getal op het bord": "z26", "kijk een rij van vijf is een halve kiepwagen": "z27", "erbij betekent het worden er meer begin bij": "z28", "tel dan verder": "z29", "dus": "z30", "is": "z31", "eraf betekent het worden er minder er zijn er": "z32", "deze gaan eraf": "z33", "tel wat er over blijft dat zijn er": "z34", "begin bij": "z35", "tel door tot": "z36", "tel de groene dat zijn er": "z37", "en": "z38", "een volle kiepwagen is tien tel daarna verder": "z39", "is tien en": "z40", "klus geklaard er is een stuk weg bij in je dorp nog één klus tot een nieuw huis": "z41", "klus geklaard er is een stuk weg bij in je dorp nog twee klussen tot een nieuw huis": "z42", "klus geklaard er is een stuk weg bij in je dorp nog drie klussen tot een nieuw huis": "z43", "klus geklaard er is een stuk weg én een huis bij in je dorp": "z44", "mooi dorp uitvoerder morgen komt er een nieuwe werkbon": "z45", "hoi uitvoerder ik ben baas bram we gaan zand scheppen": "z46"};
 for (let i = 0; i <= 100; i++) CLIPS['#' + i] = 'n' + i;
 const clipKey = (p) => p.toLowerCase().replace(/[^a-zà-ÿ ]/g, ' ').replace(/\s+/g, ' ').trim();
+const BASIS_CLIPS = [...new Set(Object.values(CLIPS))];   // deze laden meteen; de fragmenten hieronder pas als ze nodig zijn
+const zegSpel = (w) => `${w.zin} Schrijf het woord: ${w.w}`;
+const zegBet = (x) => `${x[1]} Wat betekent ${x[0]}?`;
+const uitlegBet = (x) => `${x[0][0].toUpperCase()}${x[0].slice(1)} betekent: ${x[2][0]}.`;
+QPIECES.forEach((p, i) => { const k = clipKey(p); if (!CLIPS[k]) CLIPS[k] = 'q' + i; });
+for (const k in QPHRASES) CLIPS[clipKey(QPHRASES[k])] = 'q_' + k;
+for (const k in REGELS) CLIPS[clipKey(REGELS[k][1])] = 'r_' + k;
+for (const lv in SPELW) for (const w of SPELW[lv]) CLIPS[clipKey(zegSpel(w))] = 'sz_' + w.w;
+for (const lv in LEESW) for (const w of LEESW[lv]) CLIPS[clipKey('Zoek het woord: ' + w.w)] = 'kz_' + w.w;
+for (const lv in WBET) for (const x of WBET[lv]) { CLIPS[clipKey(zegBet(x))] = 'wz_' + x[0]; CLIPS[clipKey(uitlegBet(x))] = 'wb_' + x[0]; }
 
 /* ---------------- Woorden (Lijn 3, t/m sch en schr) ----------------
    Elk woord is opgeknipt in klanken, zoals in de klankvakjes van Lijn 3. */
@@ -86,6 +105,7 @@ const SLINGER = [
 const slingerUit = new Set();
 const magWoord = (w) => w.k.every(x => !slingerUit.has(x));
 const PHRASES = {
+  ...QPHRASES,
   ws0: 'Kom even in de bouwkeet. Bram hangt drie plaatjes op het prikbord. Luister goed naar de zin en tik op het goede plaatje.',
   ws2: 'Kijk, dit plaatje past bij het woord.',
   p0: 'Hoi uitvoerder! Ik ben baas Bram. Kom je helpen op de bouwplaats?',
@@ -207,7 +227,7 @@ const clipBuf = {};
 let clipsLoading = null;
 function loadClips() {
   const c = audio(); if (!c || clipsLoading) return clipsLoading;
-  const files = [...new Set(Object.values(CLIPS))];
+  const files = [...BASIS_CLIPS, ...WS.flatMap(x => ['ws_' + x.id, 'wu_' + x.id])];
   clipsLoading = Promise.all(files.map(f => fetch('stem/' + f + '.mp3').then(r => r.arrayBuffer())
     .then(b => new Promise((res) => c.decodeAudioData(b, (d) => { clipBuf[f] = d; res(); }, () => res()))).catch(() => {})));
   return clipsLoading;
@@ -283,7 +303,8 @@ async function speak(text) {
 window.__speechParts = speechParts;
 window.__audio = () => ({ state: actx && actx.state, clips: Object.keys(clipBuf).length, sfx: Object.keys(sfxBuf).length, motor: !!motor });
 window.__checkSpeech = () => { const miss = new Set(); const chk = (t) => { if (speechParts(t).some(x => !x)) miss.add(t); };
-  for (let k = 0; k < 400; k++) for (const ty of ['tellen', 'erbij', 'eraf', 'splitsen', 'tien_en', 'sprong', 'tiental', 'tientallen', 'verhaal', 'woorden']) for (const lv of [1, 2, 3]) { const t = makeTask(ty, lv); chk(t.say); chk(uitlegFor(t).say); }
+  for (let k = 0; k < 400; k++) for (const ty in TYPES) for (let lv = 1; lv <= maxNiv(ty); lv++) { const t = makeTask(ty, lv); if (ty === 'lezen') { t.words.forEach(w => { chk('Zoek het woord: ' + w.w); t.word = w; chk(uitlegFor(t).say); }); continue; } chk(t.say); if (t.tekst) t.qi = 0; chk(uitlegFor(t).say); }
+  for (const k in PHRASES) if (/^(l|w|t|n|a)[a-z]0$/.test(k)) chk(PHRASES[k]);
   return [...miss]; };
 
 /* ---------------- Geluid (procedureel) ---------------- */
@@ -999,26 +1020,101 @@ const ROAD = [[-1.5, 4], [0.5, 4], [2.5, 4], [4.5, 4], [4.5, 2], [4.5, 0], [4.5,
     t.position.set(x, 0, z); dorp.add(t);
   }
 }
+/* Wijken: elke 12 klussen is een wijk af. Wijk 0 is het eerste dorp met het plein. */
+const WIJK_N = 9, WIJK_LEN = 12, WEG_MAX = WIJK_N * WIJK_LEN;
+const WIJK_PLEK = [[0, 0], [4, -15], [18, -15], [4, -29], [18, -29], [4, -43], [18, -43], [-10, -29], [-10, -43]];
+const wijkVan = (i) => Math.min(WIJK_N - 1, Math.floor(i / WIJK_LEN));
+const wijken = WIJK_PLEK.map(([x, z], w) => { const g = new THREE.Group(); g.position.set(x, 0, z); dorp.add(g); g.visible = w === 0; return g; });
+const boompje = (x, z, g, s = 1) => {
+  const t = new THREE.Group(); const stam = cyl(.12, .15, 1, mat.wood, 8); stam.position.y = .5; t.add(stam);
+  const kruin = new THREE.Mesh(new THREE.IcosahedronGeometry(.8, 0), M('#3E9B4F', .9)); kruin.position.y = 1.4; kruin.castShadow = true; t.add(kruin);
+  t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t); return t;
+};
+function openWijk(w) {   // de bouwkavel klaarleggen
+  const g = wijken[w]; if (!w || g.userData.open) return; g.userData.open = true;
+  for (const [x, z] of ROAD) box(.1, .5, .1, mat.wood, x - .9, .25, z - .9, g);
+  boompje(6.7, 5.2, g); boompje(-3.9, -3.9, g, .8); boompje(-3.6, 5, g, 1.15); boompje(-3.9, 1, g, .9);
+}
+const WIJK_MUUR = ['', '#F3D9A4', '#F2B8A0', '#BFD8EA', '#F4CFCF', '#D9E3B0', '#E3D0EC', '#FBE8C0', '#CFE3DC'], WIJK_DAK = ['', '#2F7DD1', '#C9482F', '#8A5A33', '#5b6168', '#7A3B22', '#2F6F8F', '#B4552D', '#454b52'];
+function huisje(muur, dak, x, z, g) {
+  const h = new THREE.Group();
+  box(1.4, 1.1, 1.2, muur, 0, .55, 0, h);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.1, .8, 4), dak); roof.position.y = 1.5; roof.rotation.y = Math.PI / 4; roof.castShadow = true; h.add(roof);
+  box(.35, .6, .05, mat.wood, 0, .3, .61, h);
+  h.position.set(x, 0, z); g.add(h); return h;
+}
+/* het bijzondere gebouw in het midden van elke nieuwe wijk (past in 3 bij 3) */
+function bijzonder(w) {
+  const h = new THREE.Group(), glas = M('#2b3a4a', .3), wit = M('#ffffff', .8), rood = M('#E8483B', .7), geel = M('#FFC61A', .6), blauw = M('#2F7DD1', .6), groen = M('#2FA84F', .8), baksteen = M('#B4552D', .9), daken = M(WIJK_DAK[w] || '#C9482F', .8);
+  const kegel = (r, hh, m, x, y, z, n = 4, ry = Math.PI / 4) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, hh, n), m); c.position.set(x, y, z); c.rotation.y = ry; c.castShadow = true; h.add(c); return c; };
+  const ramen = (n, x0, dx, y, z) => { for (let i = 0; i < n; i++) box(.32, .34, .04, glas, x0 + i * dx, y, z, h); };
+  if (w === 1) {   // speeltuin: glijbaan, schommel en wip
+    box(3, .04, 3, mat.sand, 0, .03, 0, h);
+    box(.8, .1, .8, blauw, -.9, 1.1, -.8, h); for (const [x, z] of [[-1.25, -1.15], [-.55, -1.15], [-1.25, -.45], [-.55, -.45]]) box(.08, 1.7, .08, geel, x, .85, z, h);
+    kegel(.75, .5, rood, -.9, 1.95, -.8);
+    const gl = box(.5, .06, 1.7, rood, -.9, .62, .35, h); gl.rotation.x = .72;
+    box(1.7, .08, .08, blauw, .7, 1.4, -.7, h); for (const x of [-.15, 1.55]) for (const r of [-.3, .3]) { const b = box(.08, 1.5, .08, blauw, x, .7, -.7 + r, h); b.rotation.x = r > 0 ? -.4 : .4; }
+    for (const x of [.35, 1.05]) { box(.03, .9, .03, mat.grey, x, .95, -.7, h); box(.4, .05, .22, geel, x, .5, -.7, h); }
+    box(.12, .3, .12, mat.grey, .8, .15, .9, h); const wip = box(1.6, .08, .22, groen, .8, .36, .9, h); wip.rotation.z = .2;
+  } else if (w === 2) {   // school
+    box(2.8, 1.2, 1.4, baksteen, 0, .6, -.3, h); box(2.95, .14, 1.55, daken, 0, 1.26, -.3, h);
+    box(.8, 1.9, .5, baksteen, 0, .95, .3, h); kegel(.62, .55, daken, 0, 2.15, .3); const kl = cyl(.24, .24, .06, wit, 20); kl.rotation.x = Math.PI / 2; kl.position.set(0, 1.55, .58); h.add(kl);
+    box(.03, .17, .03, mat.black, 0, 1.6, .62, h); box(.42, .62, .05, blauw, 0, .31, .57, h); ramen(2, -1.1, .45, .7, .42); ramen(2, .65, .45, .7, .42);
+    for (let i = 0; i < 4; i++) box(.3, .01, .3, i % 2 ? geel : wit, -.8 + i * .32, .03, 1.1, h);
+  } else if (w === 3) {   // winkel
+    box(2.4, 1.3, 1.6, M('#F6E7C8', .9), 0, .65, -.3, h); box(2.5, .5, .12, blauw, 0, 1.5, .48, h); box(2.5, .12, 1.7, daken, 0, 1.36, -.3, h);
+    for (let i = 0; i < 6; i++) { const a = box(.4, .06, .6, i % 2 ? wit : rood, -1 + i * .4, 1.12, .78, h); a.rotation.x = .35; }
+    box(1.2, .6, .05, glas, -.45, .6, .52, h); box(.42, .85, .05, mat.wood, .75, .42, .52, h);
+    for (const [x, m] of [[-.9, rood], [-.4, geel], [.1, groen]]) { box(.4, .22, .34, mat.wood, x, .11, 1.05, h); for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), m); b.position.set(x - .11 + i * .11, .26, 1.05); h.add(b); } }
+  } else if (w === 4) {   // brandweerkazerne
+    box(2.8, 1.5, 1.5, M('#D7402F', .85), 0, .75, -.5, h); box(2.9, .14, 1.6, wit, 0, 1.55, -.5, h); box(.6, 2.6, .6, M('#D7402F', .85), 1.1, 1.3, -.9, h); kegel(.5, .5, daken, 1.1, 2.85, -.9);
+    for (const x of [-.75, .25]) { box(.8, 1.05, .05, wit, x, .53, .27, h); for (let i = 0; i < 3; i++) box(.7, .04, .06, mat.grey, x, .3 + i * .28, .28, h); }
+    box(.6, .42, 1.1, rood, -.75, .4, 1.0, h); box(.5, .22, .05, glas, -.75, .5, 1.56, h); box(.3, .07, .12, blauw, -.75, .66, 1.35, h); const la = box(.2, .05, 1.0, wit, -.75, .66, .8, h); la.rotation.x = -.06;
+    for (const [x, z] of [[-1.04, .7], [-.46, .7], [-1.04, 1.35], [-.46, 1.35]]) { const b = cyl(.15, .15, .08, mat.black, 12); b.rotation.z = Math.PI / 2; b.position.set(x, .15, z); h.add(b); }
+  } else if (w === 5) {   // boerderij
+    box(1.7, 1.1, 2.0, M('#A8432E', .9), -.4, .55, -.3, h); const d1 = box(1.25, .1, 2.2, daken, -.88, 1.42, -.3, h); d1.rotation.z = .62; const d2 = box(1.25, .1, 2.2, daken, .08, 1.42, -.3, h); d2.rotation.z = -.62;
+    box(.7, .8, .05, wit, -.4, .4, .72, h); const si = cyl(.4, .4, 1.9, M('#c9ced3', .5, .3), 18); si.position.set(1.05, .95, -.7); h.add(si); const kop = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 8), mat.grey); kop.position.set(1.05, 1.9, -.7); h.add(kop);
+    for (const [x, z] of [[.8, .9], [1.3, 1.1]]) { box(.4, .26, .22, wit, x, .3, z, h); box(.16, .18, .18, mat.black, x + .27, .38, z, h); for (const a of [-.13, .13]) box(.06, .2, .16, mat.black, x + a, .1, z, h); }
+    for (let i = 0; i < 6; i++) box(.05, .35, .05, mat.wood, .4 + i * .25, .17, 1.5, h); box(1.35, .05, .05, mat.wood, 1.02, .28, 1.5, h);
+  } else if (w === 6) {   // station met treintje
+    box(2.2, 1.0, .9, M('#EFD9B5', .9), 0, .5, -.9, h); box(2.7, .1, 1.6, daken, 0, 1.12, -.6, h); for (const x of [-1.2, 1.2]) box(.08, 1.05, .08, mat.grey, x, .52, .1, h);
+    ramen(3, -.75, .75, .6, -.44); box(3, .12, .5, mat.grey, 0, .06, .15, h);
+    for (const z of [.72, 1.12]) box(3, .06, .06, mat.grey, 0, .09, z, h); for (let i = 0; i < 8; i++) box(.12, .05, .7, mat.wood, -1.35 + i * .39, .04, .92, h);
+    box(1.3, .62, .6, geel, -.65, .5, .92, h); box(1.2, .62, .6, blauw, .7, .5, .92, h); for (const x of [-1.05, -.6, -.15, .4, .95]) box(.28, .24, .03, glas, x, .6, 1.24, h); box(.12, .1, .5, mat.black, .05, .3, .92, h);
+  } else if (w === 7) {   // molen
+    const r = cyl(.55, .85, 2.0, M('#E9DDC6', .9), 8); r.position.y = 1; h.add(r); kegel(.68, .6, daken, 0, 2.3, 0, 8, 0); box(.4, .6, .05, mat.wood, 0, .3, .82, h); box(1.9, .06, 1.9, mat.wood, 0, .95, 0, h);
+    const wk = new THREE.Group(); wk.position.set(0, 1.95, .75); wk.rotation.z = .4; h.add(wk); for (let i = 0; i < 4; i++) { const a = new THREE.Group(); a.rotation.z = i * Math.PI / 2; box(.07, 1.35, .05, mat.wood, 0, .68, 0, a); box(.26, 1.0, .02, wit, .16, .8, 0, a); wk.add(a); } h.userData.wiek = wk;
+  } else {   // hoge toren
+    for (let i = 0; i < 7; i++) { const b = 1.9 - Math.floor(i / 3) * .4; box(b, .62, b, i % 2 ? M('#9CC4DE', .25, .2) : M('#DDE7EC', .5), 0, .31 + i * .62, 0, h); }
+    box(.08, 1.2, .08, mat.grey, 0, 4.9, 0, h); const lt = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), rood); lt.position.y = 5.5; h.add(lt); box(.5, .55, .05, glas, 0, .3, .97, h);
+  }
+  h.position.set(1.5, 0, 1); return h;
+}
 function addRoadPiece(i, animate = true) {
-  const [x, z] = ROAD[i % ROAD.length];
+  if (i >= WEG_MAX) return;
+  const w = wijkVan(i), ii = i % WIJK_LEN, W = wijken[w];
+  openWijk(w);
+  const [x, z] = ROAD[ii];
   const g = new THREE.Group();
   box(2, .12, 2, mat.asphalt, 0, .06, 0, g);
   const dash = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const ii = i % ROAD.length, horizontal = !(ii >= 4 && ii <= 6) && !(ii >= 10);
+  const horizontal = !(ii >= 4 && ii <= 6) && !(ii >= 10);
   const d = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? .8 : .12, .02, horizontal ? .12 : .8), dash); d.position.y = .13; g.add(d);
-  g.position.set(x, 0, z); dorp.add(g);
-  if (animate) { g.scale.set(.01, .01, .01); tween(g.scale, { x: 1, y: 1, z: 1 }, .7, null, true); dust(dorp.localToWorld(new THREE.Vector3(x, .3, z))); }
-  // na elke 4 stukken: huisje
-  if ((i + 1) % 4 === 0) {
-    const h = new THREE.Group();
-    box(1.4, 1.1, 1.2, mat.wall, 0, .55, 0, h);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.1, .8, 4), mat.roof); roof.position.y = 1.5; roof.rotation.y = Math.PI / 4; roof.castShadow = true; h.add(roof);
-    box(.35, .6, .05, mat.wood, 0, .3, .61, h);
-    const spot = [[0.8, 0.5], [2.2, 6.3], [6.4, -2.5], [-3.4, -0.6]][Math.floor(i / 4) % 4];
-    h.position.set(spot[0], 0, spot[1]); dorp.add(h);
+  g.position.set(x, 0, z); W.add(g);
+  if (animate) { g.scale.set(.01, .01, .01); tween(g.scale, { x: 1, y: 1, z: 1 }, .7, null, true); dust(W.localToWorld(new THREE.Vector3(x, .3, z))); }
+  // na elke 4 stukken: een huis, en aan het eind van een nieuwe wijk een bijzonder gebouw
+  if ((ii + 1) % 4 === 0) {
+    const k = (ii + 1) / 4 - 1;
+    let h;
+    if (w && k === 2) { h = bijzonder(w); W.add(h); }
+    else { const spot = (w ? [[2.2, 6.3], [6.9, 1]] : [[0.8, 0.5], [2.2, 6.3], [6.4, -2.5]])[k]; h = huisje(w ? M(WIJK_MUUR[w], .9) : mat.wall, w ? M(WIJK_DAK[w], .8) : mat.roof, spot[0], spot[1], W); }
     if (animate) { h.scale.set(.01, .01, .01); tween(h.scale, { x: 1, y: 1, z: 1 }, .8, null, true, .5); }
   }
 }
+let wijkBeeld = 0;
+const wijkNu = () => wijkVan(Math.max(0, roadPieces - 1));      // hier is het laatst gebouwd
+const aantalWijken = () => Math.min(WIJK_N, Math.ceil(Math.max(1, roadPieces) / WIJK_LEN));
+function naarWijk(w) { wijkBeeld = Math.max(0, Math.min(WIJK_N - 1, w)); if (wijkBeeld) openWijk(wijkBeeld); goCam('dorp'); }
 
 // lantaarnpalen: beloning voor een bonusklus
 const LAMP_SPOTS = [[-2.7, 3], [5.7, 3], [-2.7, -1], [5.7, -1], [1.5, 5.4], [1.5, -3.4], [3.5, 5.4], [-.5, -3.4]];
@@ -1027,8 +1123,10 @@ function addLamp(i, animate = true) {
   const g = new THREE.Group();
   const p = cyl(.06, .08, 2.2, mat.grey, 8); p.position.y = 1.1; g.add(p);
   box(.5, .07, .07, mat.grey, .22, 2.2, 0, g); box(.28, .12, .22, lampMat, .45, 2.12, 0, g);
-  const [x, z] = LAMP_SPOTS[i % LAMP_SPOTS.length]; g.position.set(x, 0, z); dorp.add(g);
-  if (animate) { g.scale.set(.01, .01, .01); tween(g.scale, { x: 1, y: 1, z: 1 }, .8, null, true); dust(dorp.localToWorld(new THREE.Vector3(x, .3, z)), 6); }
+  if (i >= LAMP_SPOTS.length * WIJK_N) return;
+  const W = wijken[Math.floor(i / LAMP_SPOTS.length)]; openWijk(Math.floor(i / LAMP_SPOTS.length));
+  const [x, z] = LAMP_SPOTS[i % LAMP_SPOTS.length]; g.position.set(x, 0, z); W.add(g);
+  if (animate) { g.scale.set(.01, .01, .01); tween(g.scale, { x: 1, y: 1, z: 1 }, .8, null, true); dust(W.localToWorld(new THREE.Vector3(x, .3, z)), 6); }
 }
 
 // keuringsbord: beloning voor een keuring
@@ -1042,7 +1140,8 @@ function addKeurBord(i) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const face = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshStandardMaterial({ map: tex, roughness: .6, side: THREE.DoubleSide }));
   face.position.set(0, 1.55, .04); g.add(face);
-  const [x, z] = KEUR_SPOTS[i % KEUR_SPOTS.length]; g.position.set(x, 0, z); dorp.add(g);
+  if (i >= KEUR_SPOTS.length) return;   // het dorp heeft zes plekken voor een keuringsbord
+  const [x, z] = KEUR_SPOTS[i]; g.position.set(x, 0, z); dorp.add(g);
   g.scale.set(.01, .01, .01); tween(g.scale, { x: 1, y: 1, z: 1 }, .8, null, true, .4);
 }
 
@@ -1371,9 +1470,26 @@ function hulpVoor(lv) {
   if (settings.hulp === 'nooit') return 'geen';
   return lv === 1 ? 'vol' : lv === 2 ? 'half' : 'geen';
 }
+/* kiest iets dat een tijd niet langs is gekomen, zodat er niet steeds hetzelfde terugkomt */
+const gehad = {};
+function kiesVers(sleutel, lijst, id) {
+  const r = gehad[sleutel] = gehad[sleutel] || [];
+  let pool = lijst.filter(x => !r.includes(id(x))); if (!pool.length) pool = lijst;
+  const x = pool[rand(0, pool.length - 1)];
+  r.push(id(x)); if (r.length > Math.floor(lijst.length * .7)) r.shift();
+  return x;
+}
 function makeTask(type, forceLevel) {
   const lv = forceLevel ?? niveau(type);
   const t = { type, lv, tries: 0, hulp: hulpVoor(lv) };
+  const som = maakSom(type, lv);
+  if (som) return Object.assign(t, som, { mode: 'kies', hulp: 'geen', groot: true });   // alle sommen boven M3, en de tekentafel
+  if (lv >= 4 && !werkbonZwaar) {
+    if (type === 'spellen') { const w = kiesVers('s' + lv, SPELW[lv], x => x.w); return Object.assign(t, { word: w, mode: 'graver', text: w.zin.replace(w.zin.match(new RegExp('\\b' + w.w + '\\b', 'i'))[0], '<b class="gat">…</b>'), say: zegSpel(w) }); }
+    if (type === 'lezen') { const ws = []; while (ws.length < KRAAN_N) { const w = kiesVers('l' + lv, LEESW[lv], x => x.w); if (!ws.includes(w)) ws.push(w); } return Object.assign(t, { mode: 'kraan', words: ws, text: '', say: '' }); }
+    if (type === 'bordjes') return maakTekst(t);
+    if (type === 'woorden') { const x = kiesVers('w' + lv, WBET[lv], y => y[0]); return Object.assign(t, { mode: 'bet', bet: x, answer: x[2][0], choices: shuffle([...x[2]]), text: x[1].replace(new RegExp(`(${x[0]})`, 'i'), '<b>$1</b>'), say: zegBet(x) }); }
+  }
   if (type === 'tellen') {
     const n = lv === 1 ? rand(3, 5) : lv === 2 ? rand(5, 8) : rand(7, 10);
     Object.assign(t, { n, answer: n, mode: 'schep',
@@ -1430,6 +1546,7 @@ const seen = { graver: false, kraan: false };
 let spel = null;
 function makeTiles(t) {
   const k = t.word.k, extra = [];
+  if (t.word.d) return shuffle([...k, ...t.word.d]).map(txt => ({ txt, used: false }));
   for (const x of shuffle(k.flatMap(x => CONF[x] || []))) { if (extra.length >= (t.lv === 1 ? 2 : 3)) break; if (!k.includes(x) && !extra.includes(x)) extra.push(x); }
   for (const x of shuffle(['a', 'e', 'i', 'o', 'm', 's', 't', 'r', 'n'])) { if (extra.length >= (t.lv === 1 ? 2 : 3)) break; if (!k.includes(x) && !extra.includes(x)) extra.push(x); }
   return shuffle([...k, ...extra]).map(txt => ({ txt, used: false }));
@@ -1514,6 +1631,7 @@ const S = (t) => t && t.zwaar ? zstat : stats[t.type];
 const records = {};
 let kr = null;
 function kraanChoices(word) {
+  if (word.d) return shuffle([word.w, ...word.d]);
   const vs = shuffle(variants(word.k));
   const later = vs.filter(v => v.pos > 0);
   const pick = [];
@@ -1521,6 +1639,7 @@ function kraanChoices(word) {
   return shuffle([word.w, ...pick.map(p => p.w)]);
 }
 async function startLees(t) {
+  if (t.lv >= 4 && !t.zwaar) t.words.forEach(w => loadClip('kz_' + w.w));
   goCam('kraan');
   if (buildingBlocks.length > BLD.cols * 8) resetBuilding();
   kr = { i: 0, time: 0, running: false, errs: 0, wordErr: false };
@@ -1547,7 +1666,7 @@ async function onWoord(btn) {
   if (busy || btn.classList.contains('wrong') || !kr) return;
   if (btn.dataset.w === task.word.w) {
     kr.running = false; busy = true; btn.classList.add('right'); sfx.good();
-    const s = S(task); if (!kr.wordErr) s.goed++;
+    const s = S(task); if (!kr.wordErr) s.goed++; telMee(task, !kr.wordErr, false); task.geteld = false; task.hulp1 = false;
     $('answers').querySelectorAll('.woord').forEach(b => b.disabled = true);
     await hoist(task.word.w);
     kr.i++;
@@ -1563,13 +1682,19 @@ async function endLees() {
   const sec = Math.max(1, Math.round(kr.time)); const lv = recKey(task); const rec = records[lv];
   const isRec = !rec || sec < rec; if (isRec) records[lv] = sec; save();
   const s = S(task);
-  if (!task.zwaar && kr.errs <= 1 && s.niveau < 3) s.niveau++; else if (kr.errs >= 4 && s.niveau > 1) s.niveau--;
+  let nieuw = null;
+  if (!task.zwaar && task.lv === s.niveau) {
+    const n = s.hist.length, som = s.hist.reduce((a, b) => a + b, 0), grens = isGrens('lezen');
+    if (grens ? (s.instap ? kr.errs === 0 : n >= 10 && som >= 9) : kr.errs <= 1) nieuw = omhoog('lezen');
+    else if (kr.errs >= 4) omlaag('lezen', grensOnder('lezen') && !(n >= 8 && s.hist.slice(-8).reduce((a, b) => a + b, 0) <= 3));
+    save();
+  }
   $('answers').innerHTML = '';
   $('taskText').innerHTML = isRec ? `Nieuw record: <span class="num">${sec}</span> seconden.` : `Je tijd: <span class="num">${sec}</span> seconden. Je record is <span class="num">${rec}</span> seconden.`;
-  toast(isRec ? 'Record!' : 'Klaar!'); sfx.good();
-  speak(isRec ? PHRASES.p11 : PHRASES.p10);
+  toast(nieuw ? 'Nieuwe helm!' : isRec ? 'Record!' : 'Klaar!'); sfx.good();
+  speak(nieuw ? PHRASES.nh0 : isRec ? PHRASES.p11 : PHRASES.p10);
   goCam('kraanTop');
-  await wait(3.6);
+  await wait(nieuw ? 5 : 3.6);
   kr = null; taskIndex++; renderCones();
   nextTask();
 }
@@ -1654,6 +1779,14 @@ function makeDlTask(t) {
 }
 
 async function startDl(t) {
+  if (t.groot) {   // alleen de som; na elk goed antwoord komt er een hek op de wagen
+    goCam('dieplader'); clearArcs(); gapMark.visible = false; posts.forEach(p => p.group.visible = false);
+    $('taskText').innerHTML = t.text; speak(t.say);
+    if (Math.abs(dieplader.group.position.x - DL_HOME) > .05) await driveDl(DL_HOME, .8);
+    if (!dl.groot || dieplader.cargo.children.length >= 10) { clearCargo(); dl.ghosts = []; dl.groot = true; }
+    busy = false; renderAnswers(); return;
+  }
+  dl.groot = false;
   $('taskText').innerHTML = t.text;
   speak(t.say);
   if (t.type === 'sprong') await setupSprong(t); else await setupHek(t);
@@ -1848,24 +1981,82 @@ function uitlegDl(t) {
 const WERKBON_LEN = 8;
 let werkbon = [], taskIndex = 0, task = null, busy = false, scoopCount = 0;
 let werkbonBonus = false;
-function tellenKlaar() {
-  const s = stats.tellen;
-  return s.niveau >= 3 && !s.instap && (s.goed >= 3 || (s.goed === 0 && s.fout === 0)) && s.errs === 0;
+/* ---------------- Niveaus: omhoog, omlaag en kiezen wat aan de beurt is ---------------- */
+const vandaag = () => Math.floor((Date.now() - new Date(2026, 0, 1).getTime()) / 864e5) + 1;
+const isGrens = (type) => { const s = stats[type]; return s.niveau >= maxNiv(type) || labelVan(type, s.niveau) !== labelVan(type, s.niveau + 1); };
+const grensOnder = (type) => { const s = stats[type]; return s.niveau > 1 && labelVan(type, s.niveau) !== labelVan(type, s.niveau - 1); };
+/* geeft het label terug als er voor het eerst een heel Cito-moment gehaald is */
+function omhoog(type) {
+  const s = stats[type], grens = isGrens(type), li = labelIdx(type, s.niveau);
+  let nieuw = null;
+  if (grens && !s.geh[li]) { s.geh[li] = vandaag(); nieuw = LABELS[li]; }
+  if (s.niveau < maxNiv(type)) { s.niveau++; s.hist = []; } else s.klaar = true;
+  s.streak = 0; s.errs = 0;
+  return nieuw;
 }
-window.__tellenKlaar = tellenKlaar;
+function omlaag(type, nietOver) {
+  const s = stats[type];
+  if (s.niveau <= 1 || nietOver || (type === 'tellen' && s.niveau === 4)) return;   // zand scheppen komt niet meer terug
+  s.niveau--; s.hist = []; s.klaar = false; s.streak = 0;
+}
+/* Alleen de eerste poging telt mee, zonder hulp en alleen op de stap waar hij nu zit. */
+function telMee(t, ok, beslis = true) {
+  if (!t || t.zwaar || t.geteld) return null;
+  t.geteld = true;
+  const type = t.type, s = stats[type]; s.dag = vandaag();
+  if (t.lv !== s.niveau || (ok && t.hulp1)) return null;
+  s.hist.push(ok ? 1 : 0); if (s.hist.length > 10) s.hist.shift();
+  if (!ok) s.instap = false;
+  if (!beslis) return null;
+  const h = s.hist, n = h.length, som = h.reduce((a, b) => a + b, 0), alles = (k) => n >= k && h.slice(-k).every(x => x);
+  const snel = !isGrens(type) || (type === 'tellen' && s.niveau === 3);
+  const kans = type === 'bordjes' || type === 'woorden' ? 2 : 0;   // drie antwoorden: gokken lukt sneller, dus strenger
+  if (ok && (snel ? alles(s.instap ? 1 : 3) : (n >= 10 && som >= 8) || alles(5 + kans) || (s.instap && alles(3 + kans)))) return omhoog(type);
+  if (!ok && n >= 8 && h.slice(-8).reduce((a, b) => a + b, 0) <= 3) omlaag(type);
+  return null;
+}
+/* meestal de stap waar hij zit; soms een stapje terug, zodat het blijft hangen */
+function kiesStap(type) {
+  const s = stats[type], n = s.niveau;
+  if (n < 2 || labelIdx(type, n) < 1 || (type === 'tellen' && n === 4)) return n;
+  const laagst = NIV[type].indexOf('E3') + 1 || 1;
+  if (s.klaar && Math.random() < .3) return rand(Math.min(laagst, n - 1), n - 1);
+  return Math.random() < .2 ? n - 1 : n;
+}
+const pct10 = (s) => s.hist.length ? Math.round(100 * s.hist.reduce((a, b) => a + b, 0) / s.hist.length) : null;
+/* wat achterblijft of lang niet geoefend is, komt vaker op de werkbon */
+function gewicht(type) {
+  const s = stats[type], d = labelIdx(type, s.niveau) - doelIdx();
+  let w = 1;
+  if (d < 0) w += 1.2 * -d; else if (d > 0) w *= .75;
+  if (s.hist.length >= 5 && pct10(s) < 70) w += 1;
+  if (!s.dag || vandaag() - s.dag > 7) w += 1;
+  return w;
+}
+function trek(lijst, n) {
+  const over = [...lijst], uit = [];
+  while (uit.length < n && over.length) {
+    let r = Math.random() * over.reduce((a, k) => a + gewicht(k), 0), i = 0;
+    while (i < over.length - 1 && (r -= gewicht(over[i])) > 0) i++;
+    uit.push(over.splice(i, 1)[0]);
+  }
+  return uit;
+}
+const SHOVEL = ['tellen', 'erbij', 'eraf', 'splitsen', 'tien_en'];
 function newWerkbon(bonus = false) {
-  const mix = ['erbij', 'eraf', 'splitsen', 'tien_en', 'erbij', 'eraf'];
   const f = settings.focus;
-  if (f === 'shovel') werkbon = ['tellen', ...shuffle(mix).slice(0, 6), 'tellen'];
-  else if (f === 'graver') werkbon = Array(6).fill('spellen');
-  else if (f === 'kraan') werkbon = ['lezen', 'lezen'];
-  else if (f === 'bordjes') werkbon = ['bordjes', 'bordjes', 'bordjes', 'bordjes'];
-  else if (f === 'woorden') werkbon = Array(6).fill('woorden');
   werkbonBonus = bonus || f === 'dieplader';
   if (werkbonBonus) werkbon = shuffle(['sprong', 'sprong', 'tiental', 'tientallen', 'verhaal', 'verhaal']);
-  else if (!['shovel', 'graver', 'kraan', 'bordjes', 'woorden'].includes(f)) werkbon = shuffle([['tellen', ...shuffle(mix).slice(0, 3)], ['spellen', 'spellen', 'spellen', 'spellen'], ['lezen'], ['bordjes', 'bordjes'], ['woorden', 'woorden']]).flat();
-  // zandscheppen tellen: vervalt zodra Raff het op het hoogste niveau goed kan
-  if (!werkbonBonus && tellenKlaar()) werkbon = werkbon.map((ty, i) => ty === 'tellen' ? mix[(i + rand(0, 5)) % mix.length] : ty);
+  else if (f === 'shovel') werkbon = [...trek(SHOVEL, 4), ...trek(SHOVEL, 4)];
+  else if (f === 'graver') werkbon = Array(6).fill('spellen');
+  else if (f === 'kraan') werkbon = ['lezen', 'lezen'];
+  else if (f === 'bordjes') werkbon = Array(4).fill('bordjes');
+  else if (f === 'woorden') werkbon = Array(6).fill('woorden');
+  else if (f === 'tafel') werkbon = shuffle([...TAFEL, ...TAFEL]);
+  else {
+    const ver = stats.erbij.niveau >= 4 && stats.eraf.niveau >= 4;   // dan horen tafels en verhaaltjes er gewoon bij
+    werkbon = shuffle([ver ? [...trek(SHOVEL, 2)] : trek(SHOVEL, 3), ...(ver ? [trek(DTYPES, 1)] : []), trek(TAFEL, 1), Array(4).fill('spellen'), ['lezen'], ['bordjes', 'bordjes'], ['woorden', 'woorden']]).flat();
+  }
   werkbonZwaar = 0;
   taskIndex = 0; curMachine = null; renderCones();
 }
@@ -1881,16 +2072,26 @@ function renderCones() {
   $('cones').innerHTML = html.join('');
 }
 
+let shovelGroot = false;
 async function startTask(t) {
   task = t; busy = true; scoopCount = 0;
-  $('spots').classList.add('hidden');
+  $('spots').classList.add('hidden'); $('panel').classList.toggle('lees', !!t.tekst);
   $('answers').innerHTML = '';
   if (t.type === 'spellen') return startSpel(t);
   if (t.type === 'lezen') return startLees(t);
-  if (t.type === 'bordjes') return startBord(t);
-  if (t.type === 'woorden') return startWoord(t);
+  if (t.type === 'bordjes') return t.tekst ? startTekst(t) : startBord(t);
+  if (t.type === 'woorden') return t.bet ? startBet(t) : startWoord(t);
+  if (TAFEL.includes(t.type)) return startTafel(t);
   if (DTYPES.includes(t.type)) return startDl(t);
   $('taskText').innerHTML = t.text;
+  if (t.groot) {
+    // de som staat op het bord; na elk goed antwoord gooit de shovel een schep in de kiepwagen
+    if (!shovelGroot || truckA.piles.children.length >= 10) setPiles(truckA, 0);
+    if (!shovelGroot) { truckA.ghosts.clear(); setPiles(truckB, 0); truckA.tarp.hide(); truckB.tarp.hide(); signB.group.visible = false; truckB.group.visible = true; }
+    shovelGroot = true; sign.draw(t.sign || '?');
+    goCam('site'); speak(t.say); busy = false; renderAnswers(); return;
+  }
+  shovelGroot = false;
   // scène klaarzetten
   setPiles(truckA, 0); truckA.ghosts.clear(); setPiles(truckB, 0);
   truckA.tarp.hide(); truckB.tarp.hide();
@@ -1938,7 +2139,9 @@ function renderAnswers() {
       <button class="act klaar" id="klaarBtn">Klaar</button>`;
     $('schepBtn').onclick = onSchep; $('terugBtn').onclick = onTerug; $('klaarBtn').onclick = onKlaarTellen;
   } else {
-    box.innerHTML = task.choices.map(c => `<button class="ans" data-v="${c}">${c}</button>`).join('');
+    const lang = task.choices.some(c => String(c).length > 4);
+    const knoppen = task.choices.map(c => `<button class="ans ${lang ? 'lang' : ''}" data-v="${c}">${c}</button>`).join('');
+    box.innerHTML = task.pic ? `<div class="q-wrap"><div class="q-pic">${task.pic}</div><div class="q-opts">${knoppen}</div></div>` : knoppen;
     box.querySelectorAll('.ans').forEach(b => b.onclick = () => onChoice(b));
   }
 }
@@ -1964,8 +2167,7 @@ function onKlaarTellen() {
 }
 function onChoice(btn) {
   if (busy || btn.classList.contains('wrong')) return;
-  const v = Number(btn.dataset.v);
-  if (v === task.answer) { btn.classList.add('right'); correct(); }
+  if (btn.dataset.v === String(task.answer)) { btn.classList.add('right'); correct(); }
   else { btn.classList.add('wrong'); wrong(); }
 }
 
@@ -1973,16 +2175,19 @@ const PRAISE = ['Goed zo!', 'Top!', 'Knap gedaan!', 'Super!', 'Prima!', 'Helemaa
 async function correct() {
   busy = true; sfx.good();
   const s = S(task); s.goed++; s.streak++;
-  if (s.instap && task.tries === 0 && s.niveau < 3) { s.niveau++; s.streak = 0; }   // snel instromen: meteen goed = een niveau hoger
-  else if (s.streak >= 3) { s.errs = 0; if (s.niveau < 3) s.niveau++; s.streak = 0; }
-  if (s.niveau >= 3) s.instap = false;
+  if (s.streak >= 3) { s.errs = 0; s.streak = 0; }
+  const nieuw = telMee(task, task.tries === 0);
   save();
-  const p = PRAISE[rand(0, PRAISE.length - 1)];
-  toast(p); speak(p);
+  if (nieuw) { toast('Nieuwe helm!'); speak(PHRASES.nh0); confetti(); }
+  else { const p = PRAISE[rand(0, PRAISE.length - 1)]; toast(p); speak(p); }
   taskIndex++; renderCones();
-  if (task.type === 'bordjes') await bordDone();
+  if (task.tekst || TAFEL.includes(task.type) || task.bet) await wait(1.4);
+  else if (task.type === 'bordjes') await bordDone();
+  else if (task.groot && DTYPES.includes(task.type)) { putItem('hek', dieplader.cargo.children.length, null, 0); sfx.plop(); await wait(1.3); }
+  else if (task.groot) { scoopFast = true; await scoopTo(truckA, truckA.piles.children.length); scoopFast = false; goHome(); }
   else if (DTYPES.includes(task.type)) await (task.type === 'sprong' ? sprongDone(task) : hekDone(task));
   else { await revealShovel(task); await wait(1.1); }
+  if (nieuw) await waitSpeech(1);
   if (task.mode === 'schep') goHome();
   nextTask();
 }
@@ -2001,7 +2206,7 @@ async function revealShovel(t) {
 }
 function wrong(msg) {
   sfx.oops();
-  const s = S(task); s.fout++; s.errs++; s.streak = 0; task.tries++; s.instap = false; save();
+  const s = S(task); s.fout++; s.errs++; s.streak = 0; task.tries++; telMee(task, false, task.type !== 'lezen'); save();
   const th = Number(settings.threshold);
   if (settings.uitleg === 'on' && s.errs >= th) {
     s.errs = 0; s.uitleg++;
@@ -2011,26 +2216,28 @@ function wrong(msg) {
   }
   const m = msg || 'Bijna! Kijk nog eens goed.';
   toast('Oeps!', true); speak(m);
+  if (task.tekst) return;
   $('taskText').innerHTML = task.text + `<br><small style="font-size:.75em;color:#b4470a">${m}</small>`;
 }
 
 let pendingEasier = null;
-const MACHINE = (type) => type === 'bordjes' ? 'plein' : type === 'woorden' ? 'keet' : type === 'spellen' ? 'graver' : type === 'lezen' ? 'kraan' : DTYPES.includes(type) ? 'dieplader' : 'shovel';
+const MACHINE = (type) => TAFEL.includes(type) ? 'tafel' : type === 'bordjes' ? 'plein' : type === 'woorden' ? 'keet' : type === 'spellen' ? 'graver' : type === 'lezen' ? 'kraan' : DTYPES.includes(type) ? 'dieplader' : 'shovel';
 let curMachine = null;
 async function nextTask() {
   if (pendingEasier) { const t = pendingEasier; pendingEasier = null; return startTask(t); }
   if (taskIndex >= werkbon.length) return klusKlaar();
-  const type = werkbon[taskIndex], m = MACHINE(type);
-  if (m !== curMachine) {
-    curMachine = m; busy = true; task = null;
+  const type = werkbon[taskIndex], m = MACHINE(type), nt = makeTask(type, werkbonZwaar ? undefined : kiesStap(type));
+  const intro = nt.tekst ? 'lt0' : nt.bet ? 'wt0' : { shovel: 'p1', graver: 'p2', kraan: 'p3', dieplader: 'p12', plein: 'b0', keet: 'ws0', tafel: 'tf0' }[m];
+  if (intro !== curMachine) {
+    curMachine = intro; busy = true; task = null; $('panel').classList.remove('lees');
     $('answers').innerHTML = '';
-    const intro = { shovel: 'p1', graver: 'p2', kraan: 'p3', dieplader: 'p12', plein: 'b0', keet: 'ws0' }[m];
     $('taskText').innerHTML = PHRASES[intro];
-    goCam(m === 'shovel' ? 'site' : m);
+    if (nt.tekst) clearBord();
+    goCam(m === 'shovel' ? 'site' : m === 'tafel' ? 'keet' : m);
     speak(PHRASES[intro]);
     await waitSpeech(2.4); await wait(.25);
   }
-  startTask(makeTask(type));
+  startTask(nt);
 }
 
 /* ---------------- Bordjes: briefje lezen en uitvoeren ---------------- */
@@ -2120,6 +2327,56 @@ function uitlegBord(t) {
 }
 // knoppen op de vier plekken: ze volgen de camera
 const spotEls = {};
+/* ---------------- Teksten lezen en begrijpen (vanaf E3), betekenis van woorden en de tekentafel ---------------- */
+const tekstNr = { 4: 0, 5: 0, 6: 0 };   // onthoudt bij welke tekst hij is
+function maakTekst(t) {
+  const lijst = TEKSTEN[t.lv], x = lijst[tekstNr[t.lv] % lijst.length];
+  return Object.assign(t, { mode: 'tekst', tekst: x, qi: 0, opties: x.q.map(q => shuffle([...q[1]])), text: '', say: PHRASES.lt1 });
+}
+const tekstHtml = (x, geel = -1) => `<span class="lees-titel">${x.t}</span>${x.z.map((z, i) => `<span class="lz ${i === geel ? 'geel' : ''}">${z}</span>`).join(' ')}`;
+function startTekst(t) {
+  goCam('plein'); clearBord();
+  const el = $('taskText'); el.innerHTML = `<span class="lees-tekst">${tekstHtml(t.tekst)}</span>`; el.scrollTop = 0;
+  speak(PHRASES.lt1);
+  busy = false; renderTekst();
+}
+function renderTekst() {
+  const t = task, q = t.tekst.q[t.qi];
+  $('answers').innerHTML = `<div class="lees-vraag"><p class="lees-q"><b>${t.qi + 1}</b>${q[0]}</p>${t.opties[t.qi].map(o => `<button class="opt">${o}</button>`).join('')}</div>`;
+  $('answers').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (busy || b.classList.contains('wrong')) return;
+    if (b.textContent !== q[1][0]) { b.classList.add('wrong'); wrong(); return; }
+    b.classList.add('right');
+    if (t.qi + 1 >= t.tekst.q.length) { tekstNr[t.lv] = (tekstNr[t.lv] + 1) % TEKSTEN[t.lv].length; correct(); return; }
+    // eerste vraag goed: door naar de tweede vraag bij dezelfde tekst
+    busy = true; sfx.good();
+    const s = stats[t.type]; s.goed++; s.errs = 0;
+    const nieuw = telMee(t, t.tries === 0); save();
+    toast(nieuw ? 'Nieuwe helm!' : 'Goed zo!'); if (nieuw) { speak(PHRASES.nh0); confetti(); }
+    t.qi++; t.tries = 0; t.geteld = false; t.hulp1 = false;
+    wait(1.1).then(() => { if (task === t) { busy = false; renderTekst(); } });
+  });
+}
+function uitlegTekst(t) {
+  return { title: 'Kijk in de tekst', visual: `<div class="lees-uitleg">${tekstHtml(t.tekst, t.tekst.q[t.qi][2])}</div>`,
+    text: t.tekst.q[t.qi][0], say: PHRASES.lt2 };
+}
+function startBet(t) {
+  goCam('keet');
+  $('taskText').innerHTML = `<span class="ws-zin">${t.text}</span><span class="bet-q">Wat betekent <b>${t.bet[0]}</b>?</span>`;
+  $('answers').innerHTML = `<div class="lees-vraag">${t.choices.map(o => `<button class="opt">${o}</button>`).join('')}</div>`;
+  $('answers').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (busy || b.classList.contains('wrong')) return;
+    if (b.textContent === t.answer) { b.classList.add('right'); correct(); } else { b.classList.add('wrong'); wrong(); }
+  });
+  t.text = $('taskText').innerHTML; speak(t.say); busy = false;
+}
+function uitlegBetekenis(t) {
+  const x = t.bet;
+  return { title: `Wat betekent ${x[0]}?`, visual: `<div class="ws-uitleg"><div class="ws-woord">${x[0]}</div><div class="bet-zin">${x[1]}</div></div>`, text: uitlegBet(x), say: uitlegBet(x) };
+}
+function startTafel(t) { goCam('keet'); $('taskText').innerHTML = t.text; speak(t.say); busy = false; renderAnswers(); }
+
 {
   const box_ = document.getElementById('spots');
   for (const pl in PLEIN) { const b = document.createElement('button'); b.className = 'spot'; b.setAttribute('aria-label', B_PLACES[pl]); b.innerHTML = '<span>+</span>'; b.onclick = () => onSpot(pl); box_.appendChild(b); spotEls[pl] = b; }
@@ -2232,13 +2489,17 @@ function klankSvg(k, word) {
   k.forEach((x, i) => {
     const X = 10 + i * (W + gap);
     s += `<g class="kt" style="animation-delay:${i * .5}s"><rect x="${X}" y="10" width="${W}" height="${W}" rx="12" fill="${WOOD}" stroke="#1d1d1d" stroke-width="4"/>`
-      + `<text x="${X + W / 2}" y="${10 + W / 2 + 15}" text-anchor="middle" font-family="Andika" font-weight="700" font-size="${x.length >= 3 ? 32 : x.length === 2 ? 42 : 52}" fill="#1d1d1d">${x}</text></g>`;
+      + `<text x="${X + W / 2}" y="${10 + W / 2 + 15}" text-anchor="middle" font-family="Andika" font-weight="700" font-size="${x.length > 5 ? 20 : x.length > 3 ? 26 : x.length === 3 ? 32 : x.length === 2 ? 42 : 52}" fill="#1d1d1d">${x}</text></g>`;
   });
   if (word) s += `<g class="kt" style="animation-delay:${k.length * .5 + .3}s"><path d="M${width / 2} 112v22m-12-10l12 12 12-12" stroke="#1d1d1d" stroke-width="5" fill="none" stroke-linecap="round"/>`
     + `<text x="${width / 2}" y="186" text-anchor="middle" font-family="Andika" font-weight="700" font-size="50" fill="#1d1d1d">${word}</text></g>`;
   return s + `<style>.kt{animation:bin .35s both}@keyframes bin{from{opacity:0;transform:translateY(-14px)}}</style></svg>`;
 }
 function uitlegFor(t) {
+  if (t.u) return t.u();
+  if (t.tekst) return uitlegTekst(t);
+  if (t.bet) return uitlegBetekenis(t);
+  if (t.type === 'spellen' && t.word.cat) { const r = REGELS[t.word.cat]; return { title: r[0], visual: klankSvg(t.word.k, t.word.w), text: r[1], say: `${r[1]}|${zegSpel(t.word)}` }; }
   if (t.type === 'bordjes') return uitlegBord(t);
   if (t.type === 'woorden') return uitlegWoord(t);
   if (DTYPES.includes(t.type)) return uitlegDl(t);
@@ -2248,8 +2509,8 @@ function uitlegFor(t) {
       text: `Zeg het woord heel langzaam: ${k.join(' – ')}. Je hoort ${k.length} klanken. Voor elke klank leg je één blok.`,
       say: `${PHRASES.p6}|Schrijf het woord: ${w}` };
   }
-  if (t.type === 'lezen' && t.word.sy && t.word.sy.length > 1) {
-    const { w, sy } = t.word;
+  if (t.type === 'lezen' && (t.word.sy && t.word.sy.length > 1 || STUKJES[t.word.w])) {
+    const w = t.word.w, sy = t.word.sy && t.word.sy.length > 1 ? t.word.sy : STUKJES[w];
     return { title: 'Lees in stukjes', visual: klankSvg(sy, w),
       text: `Lees in stukjes: ${sy.join(' – ')}. Plak de stukjes aan elkaar: ${w}.`,
       say: `${PHRASES.zk11}|Zoek het woord: ${w}` };
@@ -2325,16 +2586,17 @@ $('uitlegOk').onclick = () => {
     const t = makeTask('spellen'); t.word = ctx.t.word; t.say = `Schrijf het woord: ${t.word.w}`; startTask(t); return;
   }
   if (ctx && ctx.t.type === 'lezen') { if (kr) kr.running = true; speak(task.say); return; }
+  if (ctx && ctx.t.tekst) { if (ctx.afterErrors) renderTekst(); return; }   // dezelfde vraag nog een keer, nu met de gele zin in je hoofd
   if (ctx && ctx.afterErrors) {
     // makkelijkere opgave van hetzelfde soort, daarna weer verder
-    const s = stats[ctx.t.type];
-    if (s.niveau > 1) s.niveau--;
+    if (ctx.t.lv === stats[ctx.t.type].niveau) omlaag(ctx.t.type, grensOnder(ctx.t.type));
     goHome();
-    startTask(makeTask(ctx.t.type, Math.max(1, ctx.t.lv - 1)));
+    startTask(makeTask(ctx.t.type, ctx.t.type === 'tellen' && ctx.t.lv === 4 ? 4 : Math.max(1, ctx.t.lv - 1)));
   } else if (task) speak(task.say);
 };
 $('helpBtn').onclick = () => { if (!task || busy) return; sfx.tap();
   if (task.type === 'woorden') { toast('Luister nog eens'); speak(task.say); return; }   // hulp zou het antwoord verklappen
+  task.hulp1 = true;   // met hulp telt een goed antwoord niet mee voor het niveau
   openUitleg(task, false); };
 $('speakBtn').onclick = () => { if (task) { sfx.tap(); speak(task.say); } };
 
@@ -2386,8 +2648,8 @@ async function klusKlaar() {
   busy = true; task = null;
   $('spots').classList.add('hidden');
   $('panel').classList.add('hidden');
-  sfx.fanfare();
-  goCam('dorp');
+  sfx.fanfare(); $('panel').classList.remove('lees');
+  naarWijk(werkbonBonus ? Math.floor(bonusCount / LAMP_SPOTS.length) : wijkVan(roadPieces));
   await wait(1.0);
   $('doneBonus').classList.toggle('hidden', werkbonBonus || !!werkbonZwaar || settings.bonus !== 'on');
   $('doneZwaar').classList.toggle('hidden', settings.zwaar !== 'on');
@@ -2403,13 +2665,16 @@ async function klusKlaar() {
   addRoadPiece(roadPieces); roadPieces++; save();
   await wait(1.3);
   dayCount++; save(); showCodeOnDone();
-  $('doneText').textContent = roadPieces % 4 === 0
-    ? 'Er is een stuk weg én een huis bij in je dorp!'
-    : `Er is een stuk weg bij in je dorp. Nog ${4 - (roadPieces % 4)} klus${4 - (roadPieces % 4) === 1 ? '' : 'sen'} tot een nieuw huis.`;
+  const rest = 4 - (roadPieces % 4), w = wijkVan(roadPieces - 1), af = roadPieces <= WEG_MAX && roadPieces % WIJK_LEN === 0;
+  let tekst, zeg;
+  if (roadPieces > WEG_MAX) { tekst = `Jouw stad is helemaal af. Dit was klus ${roadPieces}.`; zeg = PHRASES.af0; }
+  else if (af && w) { tekst = `De wijk is af. Er staat nu ${wijkBouw[w]}.${w < WIJK_N - 1 ? ` De volgende klus is in ${wijkNamen[w + 1]}.` : ' Jouw stad is helemaal klaar.'}`; zeg = PHRASES.nb0 + (w < WIJK_N - 1 ? '|' + PHRASES.nw0 : ''); }
+  else if (rest === 4) { tekst = 'Er is een stuk weg én een huis bij in je dorp!' + (af ? ` De volgende klus is in ${wijkNamen[w + 1]}.` : ''); zeg = 'Klus geklaard! Er is een stuk weg én een huis bij in je dorp!' + (af ? '|' + PHRASES.nw0 : ''); }
+  else { tekst = `Er is een stuk weg bij in ${w ? wijkNamen[w] : 'je dorp'}. Nog ${rest} klus${rest === 1 ? '' : 'sen'} tot een nieuw huis.`; zeg = `Klus geklaard! Er is een stuk weg bij in je dorp. Nog ${['', 'één klus', 'twee klussen', 'drie klussen'][rest]} tot een nieuw huis.`; }
+  $('doneText').textContent = tekst;
   const pz = printKlusVoor(roadPieces);
   $('done').classList.remove('hidden');
-  const rest = 4 - (roadPieces % 4);
-  speak((roadPieces % 4 === 0 ? 'Klus geklaard! Er is een stuk weg én een huis bij in je dorp!' : `Klus geklaard! Er is een stuk weg bij in je dorp. Nog ${['', 'één klus', 'twee klussen', 'drie klussen'][rest]} tot een nieuw huis.`) + (pz ? '|' + pz : ''));
+  speak(zeg + (pz ? '|' + pz : ''));
   confetti();
 }
 function confetti(id = 'confetti') {
@@ -2426,10 +2691,12 @@ $('doneBonus').onclick = () => { sfx.tap(); $('done').classList.add('hidden'); $
 $('doneMore').onclick = () => { sfx.tap(); $('done').classList.add('hidden'); $('panel').classList.remove('hidden'); newWerkbon(); busy = false; nextTask(); };
 $('doneStop').onclick = () => {
   sfx.tap(); $('done').classList.add('hidden');
-  goCam('dorp');
+  naarWijk(wijkNu());
   $('taskText').innerHTML = 'Mooi dorp, uitvoerder! Morgen komt er een nieuwe werkbon.';
-  $('answers').innerHTML = '<button class="act terug" id="beginBtn">Terug naar het begin</button><button class="act schep" id="againBtn">Toch nog een klus</button>';
+  $('answers').innerHTML = '<button class="act terug" id="beginBtn">Terug naar het begin</button><button class="act terug" id="wijkBtn">Andere wijk</button><button class="act schep" id="againBtn">Toch nog een klus</button>';
   $('panel').classList.remove('hidden');
+  $('wijkBtn').classList.toggle('hidden', aantalWijken() < 2);
+  $('wijkBtn').onclick = () => { sfx.tap(); naarWijk((wijkBeeld + 1) % aantalWijken()); const nm = wijkNamen[wijkBeeld]; $('taskText').textContent = `Dit is ${nm}.`; };
   $('againBtn').onclick = () => { sfx.tap(); newWerkbon(); busy = false; nextTask(); };
   $('beginBtn').onclick = () => { sfx.tap(); naarBegin(); };
   speak('Mooi dorp, uitvoerder! Morgen komt er een nieuwe werkbon.');
@@ -2538,7 +2805,13 @@ const CAMS = {
   kraanTop: { tx: KA.x - 1.2, ty: 5.6, tz: KA.z - 1, az: .32, el: .24, dist: 31, wide: 1.45 },
 };
 let userAz = 0;
-function goCam(name) { Object.assign(camGoal, { wide: 1, pwide: 1, pfree: 0 }, CAMS[name]); }
+function goCam(name) {
+  Object.assign(camGoal, { wide: 1, pwide: 1, pfree: 0 }, CAMS[name]);
+  const dorpBeeld = name === 'dorp';
+  if (dorpBeeld) { camGoal.tx += WIJK_PLEK[wijkBeeld][0]; camGoal.tz += WIJK_PLEK[wijkBeeld][1]; }
+  // alleen de wijken in de buurt tekenen, dat houdt het spel vlot op de tablet
+  wijken.forEach((g, w) => { g.visible = w === 0 || (dorpBeeld && Math.hypot(WIJK_PLEK[w][0] - WIJK_PLEK[wijkBeeld][0], WIJK_PLEK[w][1] - WIJK_PLEK[wijkBeeld][1]) < 24); });
+}
 function updateCamera(dt, t) {
   const k = 1 - Math.pow(.02, dt);
   for (const key in camGoal) camState[key] += (camGoal[key] - camState[key]) * k;
@@ -2578,6 +2851,8 @@ const KCAT = { reeks: 'Getallen', lijn: 'Getallen', blokjes: 'Getallen', plus: '
   verhaal: 'Verhaaltjes', groepjes: 'Verhaaltjes', klok: 'Tijd en geld', geld: 'Tijd en geld', meten: 'Meten' };
 const KNAAM = { reeks: 'tellen in een rij', lijn: 'getallenlijn', blokjes: 'blokjes tellen', plus: 'plussommen', min: 'minsommen', splits: 'splitsen',
   verhaal: 'verhaaltjessom', groepjes: 'groepjes', klok: 'klokkijken', geld: 'geld', meten: 'langst en kortst' };
+Object.assign(KCAT, { tellen: 'Getallen', tien_en: 'Getallen', erbij: 'Sommen', eraf: 'Sommen', splitsen: 'Sommen', tiental: 'Sommen', tientallen: 'Sommen', sprong: 'Sprongen en tafels' });
+Object.assign(KNAAM, { tellen: 'getallen', tien_en: 'tientallen en lossen', erbij: 'plussommen', eraf: 'minsommen', splitsen: 'aanvullen', tiental: 'aanvullen tot een tiental', tientallen: 'rekenen met tientallen', sprong: 'sprongen en tafels' });
 const BOX = '<span class="hokje" id="kBox"></span>';
 const ksvg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" class="k-svg" role="img">${inner}</svg>`;
 function svgBlocks(a, b) {
@@ -2747,12 +3022,29 @@ function makeKItem(type) {
   if (it.mode === 'bol') it.answer = it.answerLabel;
   return it;
 }
+/* Na de afname van M3 (half januari tot half februari) gaat de keuring mee omhoog: opgaven van het moment waar Raff nu aan werkt. */
+function keurLabel() {
+  if (new Date() < new Date(2027, 1, 15)) return 0;
+  const l = REKENEN.map(k => labelIdx(k, stats[k].niveau)).sort((a, b) => a - b);
+  return Math.max(1, l[Math.floor(l.length / 2)]);
+}
+function makeKGroot(type, L) {
+  let lv = 1; for (let i = 1; i <= maxNiv(type); i++) if (labelIdx(type, i) <= L) lv = i;
+  const t = makeTask(type, lv), it = { type, groot: true, say: t.say, text: t.text, pic: t.pic || '', unit: t.unit || '' };
+  if (type === 'sprong' && t.values && !t.groot) it.pic = `<div class="k-rij">${t.values.map((v, i) => i === t.gap ? BOX : `<span class="k-cel">${v}</span>`).join('')}</div>`;
+  it.text = it.text.replace(/<span class="q-cel leeg">\?<\/span>/, BOX);
+  if (typeof t.answer === 'number') { it.mode = 'hokje'; it.answer = t.answer; }
+  else { it.mode = 'bol'; it.answer = t.answer; it.options = [...t.choices]; }
+  return it;
+}
 function makeKeuring() {
+  const L = keurLabel();
+  if (L) return ['tellen', 'tien_en', 'erbij', 'eraf', 'splitsen', 'sprong', 'verhaal', 'klok', 'geld', 'meten'].map(k => makeKGroot(k, L));
   const order = ['reeks', 'blokjes', 'plus', 'min', 'splits', 'lijn', 'verhaal', 'groepjes', pick(['klok', 'geld']), 'meten'];
   return order.map(makeKItem);
 }
 const keur = { items: [], i: 0, val: '', results: [], review: null, count: 0, last: null };
-window.__keur = keur;
+window.__keur = keur; window.__makeKGroot = makeKGroot;
 window.__goCam = (n) => goCam(n);
 function kShow(id) { for (const s of ['kVraag', 'kRapport']) $(s).classList.toggle('hidden', s !== id); }
 function startKeuring() {
@@ -2779,19 +3071,19 @@ function kItem() {
   keur.val = '';
   $('kNum').textContent = keur.i + 1;
   $('kPic').innerHTML = it.pic + (it.mode === 'hokje' && !it.pic.includes('kBox') ? '' : '');
-  $('kText').textContent = it.text;
+  $('kText')[it.groot ? 'innerHTML' : 'textContent'] = it.text;
   if (it.mode === 'hokje') {
-    const needBox = !it.pic.includes('id="kBox"');
+    const needBox = !(it.pic + it.text).includes('id="kBox"');
     $('kAns').innerHTML = (needBox ? `<div class="k-unit">${BOX}<span>${it.unit || ''}</span></div>` : '') +
       `<div class="numpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-d="${d}">${d}</button>`).join('')}<button data-d="wis" class="wis" aria-label="Wissen">&#9003;</button><button data-d="0">0</button></div>`;
     $('kAns').querySelectorAll('.numpad button').forEach(b => b.onclick = () => {
       sfx.tap();
       if (b.dataset.d === 'wis') keur.val = keur.val.slice(0, -1);
-      else if (keur.val.length < 2) keur.val = (keur.val === '0' ? '' : keur.val) + b.dataset.d;
+      else if (keur.val.length < (it.groot ? 3 : 2)) keur.val = (keur.val === '0' ? '' : keur.val) + b.dataset.d;
       $('kBox').textContent = keur.val; $('kNext').disabled = keur.val === '';
     });
   } else {
-    $('kAns').innerHTML = `<div class="bol-list">${it.options.map((o, j) => `<button class="bol-opt" data-v="${o}"><span class="bol"></span><b>${'ABCD'[j]}</b><span>${it.type === 'meten' ? 'paal ' + o : o}</span></button>`).join('')}</div>`;
+    $('kAns').innerHTML = `<div class="bol-list">${it.options.map((o, j) => `<button class="bol-opt" data-v="${o}"><span class="bol"></span><b>${'ABCD'[j]}</b><span>${it.type === 'meten' && it.answer.length === 1 ? 'paal ' + o : o}</span></button>`).join('')}</div>`;
     $('kAns').querySelectorAll('.bol-opt').forEach(b => b.onclick = () => {
       sfx.tap(); keur.val = b.dataset.v;
       $('kAns').querySelectorAll('.bol-opt').forEach(x => x.classList.toggle('sel', x === b));
@@ -2838,14 +3130,14 @@ function kReviewItem() {
   kShow('kVraag');
   $('kNum').textContent = keur.items.indexOf(it) + 1;
   $('kPic').innerHTML = it.pic;
-  $('kText').textContent = it.text;
+  $('kText')[it.groot ? 'innerHTML' : 'textContent'] = it.text;
   if (it.mode === 'hokje') {
-    if (!it.pic.includes('id="kBox"')) $('kAns').innerHTML = `<div class="k-unit">${BOX}<span>${it.unit || ''}</span></div>`; else $('kAns').innerHTML = '';
+    if (!(it.pic + it.text).includes('id="kBox"')) $('kAns').innerHTML = `<div class="k-unit">${BOX}<span>${it.unit || ''}</span></div>`; else $('kAns').innerHTML = '';
     $('kBox').innerHTML = `<s class="k-was">${r.given}</s>${it.answer}`; $('kBox').classList.add('goed');
     $('kAns').insertAdjacentHTML('beforeend', `<p class="k-uitleg">Het goede antwoord is ${it.answer}.</p>`);
     speak(`${KP(17)} ${it.answer}.`);
   } else {
-    $('kAns').innerHTML = `<div class="bol-list">${it.options.map((o, q) => `<div class="bol-opt ${o === it.answer ? 'goed' : o === r.given ? 'fout' : ''}"><span class="bol"></span><b>${'ABCD'[q]}</b><span>${it.type === 'meten' ? 'paal ' + o : o}</span></div>`).join('')}</div><p class="k-uitleg">Het goede antwoord is ${it.type === 'meten' ? 'paal ' + it.answer : it.answer}.</p>`;
+    $('kAns').innerHTML = `<div class="bol-list">${it.options.map((o, q) => `<div class="bol-opt ${o === it.answer ? 'goed' : o === r.given ? 'fout' : ''}"><span class="bol"></span><b>${'ABCD'[q]}</b><span>${it.type === 'meten' && it.answer.length === 1 ? 'paal ' + o : o}</span></div>`).join('')}</div><p class="k-uitleg">Het goede antwoord is ${it.type === 'meten' && it.answer.length === 1 ? 'paal ' + it.answer : it.answer}.</p>`;
     speak(KP(18));
   }
   $('kNext').textContent = j + 1 < list.length ? 'Volgende' : 'Klaar met nakijken'; $('kNext').disabled = false;
@@ -2890,24 +3182,72 @@ function openOuder() {
   $('recBody').textContent = (Object.keys(records).length ? 'Kraan-records: ' + Object.entries(records).map(([lv, s]) => `${String(lv)[0] === 'z' ? 'zware klus ' + String(lv).slice(1) : 'niveau ' + lv}: ${s} s`).join(', ') : 'Nog geen kraan-record.') + ' ' +
     `Zware Klus: ${zwaar.earned} van de 5 voertuigen verdiend. ` +
     (keur.last ? `Laatste keuring: ${keur.last.ok} van de ${keur.last.n} goed.` + (keur.last.mis.length ? ` Nog oefenen: ${keur.last.mis.join(', ')}.` : '') : 'Nog geen keuring gedaan.');
-  $('statsBody').innerHTML = Object.entries(TYPES).map(([k, v]) => { const s = stats[k]; return `<tr><td>${v.naam}</td><td>${s.goed}</td><td>${s.fout}</td><td>${s.uitleg}×</td><td>${s.niveau}</td></tr>`; }).join('');
+  renderNiveau();
+  $('codeWis').textContent = 'Voortgang wissen'; wisKlaar = false;
   renderSaveInfo(); renderSlinger();
   $('ouder').classList.remove('hidden');
 }
+/* ---------------- Niveauoverzicht M3 t/m E4 (alleen voor ouders) ---------------- */
+const datum = (d) => new Date(2026, 0, d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
+const wanneer = (d) => { const v = vandaag() - d; return !d ? 'nog niet' : v <= 0 ? 'vandaag' : v === 1 ? 'gisteren' : v < 30 ? `${v} dagen geleden` : datum(d); };
+const isNieuw = (k) => { const s = stats[k]; return s.niveau === 1 && !s.dag && !s.goed && !s.fout; };
+const TOETS = ['januari 2027', 'juni 2027', 'januari 2028', 'juni 2028'];
+const opsom = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1];
+function ladder(k) {
+  const s = stats[k], cur = s.klaar ? 4 : labelIdx(k, s.niveau);
+  return LABELS.map((L, i) => {
+    const stappen = NIV[k].map((l, j) => l === L ? j + 1 : 0).filter(Boolean);
+    if (!stappen.length) return `<span class="lad nvt" title="${L}: hoort hier niet bij">${L}</span>`;
+    if (i < cur) return `<span class="lad ok" title="${L} gehaald${s.geh[i] ? ' op ' + datum(s.geh[i]) : ''}">${L}</span>`;
+    if (i > cur) return `<span class="lad ${s.geh[i] ? 'eerder' : ''}">${L}</span>`;
+    const binnen = stappen.indexOf(s.niveau), deel = isNieuw(k) ? 0 : (binnen + Math.min(.9, s.hist.reduce((a, b) => a + b, 0) / 10)) / stappen.length;
+    return `<span class="lad bezig" style="--p:${Math.round(deel * 100)}%">${L}</span>`;
+  }).join('');
+}
+function niveauStatus(k) {
+  if (isNieuw(k)) return ['leeg', 'nog niet geoefend'];
+  const s = stats[k], d = (s.klaar ? 4 : labelIdx(k, s.niveau)) - doelIdx();
+  return d > 0 ? ['hoger', 'verder dan het doel'] : d === 0 ? ['op', 'werkt aan het doel'] : ['onder', 'nog onder het doel'];
+}
+function renderNiveau() {
+  const doel = doelIdx(), groep = (f) => Object.keys(TYPES).filter(f).map(k => TYPES[k].naam.toLowerCase());
+  const st = Object.fromEntries(Object.keys(TYPES).map(k => [k, niveauStatus(k)[0]]));
+  const zwak = Object.keys(TYPES).filter(k => stats[k].hist.length >= 5 && pct10(stats[k]) < 70);
+  const zin = [`Doel nu: <b>${LABELS[doel]}</b>, de toets van ${TOETS[doel]}.${doel < 3 ? ` Daarna werkt het spel toe naar ${opsom(LABELS.slice(doel + 1))}.` : ''}`];
+  const h = groep(k => st[k] === 'hoger'), o = groep(k => st[k] === 'op'), l = groep(k => st[k] === 'onder'), n = groep(k => st[k] === 'leeg');
+  if (h.length) zin.push(`<b>Verder dan ${LABELS[doel]}:</b> ${opsom(h)}.`);
+  if (o.length) zin.push(`<b>Werkt aan ${LABELS[doel]}:</b> ${opsom(o)}.`);
+  if (l.length) zin.push(`<b>Nog onder ${LABELS[doel]}:</b> ${opsom(l)}. Dit komt vaker op de werkbon.`);
+  if (zwak.length) zin.push(`<b>Extra aandacht:</b> ${opsom(zwak.map(k => TYPES[k].naam.toLowerCase()))} (minder dan 70% goed).`);
+  if (n.length) zin.push(`<b>Nog niet geoefend:</b> ${opsom(n)}.`);
+  const rij = (k) => {
+    const s = stats[k], [cls, tekst] = niveauStatus(k), p = pct10(s), lab = labelVan(k, s.niveau);
+    const zelfde = (i) => { const L = NIV[k][i], alle = NIV[k].filter(x => x === L).length; return alle > 1 ? `${L} (${NIV[k].slice(0, i + 1).filter(x => x === L).length}/${alle})` : L; };
+    return `<div class="niv-rij"><div class="niv-naam"><b>${TYPES[k].naam}</b><small>${s.klaar ? 'E4 gehaald, blijft herhalen' : 'nu: ' + WAT[k][lab]}</small></div>
+      <div class="niv-lad">${ladder(k)}</div>
+      <div class="niv-info"><span class="niv-st ${cls}">${tekst}</span><small>${p === null ? 'nieuwe stap, nog geen score' : `laatste ${s.hist.length}: ${p}% goed`}${isNieuw(k) ? "" : ` · ${s.goed} goed, ${s.fout} fout · ${wanneer(s.dag)}`}</small></div>
+      <label class="niv-kies">Oefent op <select data-k="${k}">${NIV[k].map((L, i) => `<option value="${i + 1}" ${i + 1 === s.niveau ? 'selected' : ''}>${zelfde(i)}</option>`).join('')}</select></label></div>`;
+  };
+  $('nivBox').innerHTML = `<div class="niv-sam">${zin.map(z => `<p>${z}</p>`).join('')}</div><h3>Rekenen</h3>${REKENEN.map(rij).join('')}<h3>Taal en lezen</h3>${TAAL.map(rij).join('')}`;
+  $('nivBox').querySelectorAll('select').forEach(sel => sel.onchange = () => {
+    const s = stats[sel.dataset.k]; s.niveau = Number(sel.value); s.hist = []; s.instap = false; s.klaar = false; s.streak = 0; s.errs = 0; save(); renderNiveau(); renderSaveInfo();
+  });
+}
+let wisKlaar = false;
 function renderSlinger() {
   $('slinger').innerHTML = SLINGER.map(r => `<div class="sl-rij"><span class="sl-touw"></span>${r.k.map(k => `<button class="sl-kaart ${slingerUit.has(k) ? 'uit' : ''}" data-k="${k}" style="--bg:${r.bg}" aria-pressed="${!slingerUit.has(k)}"><i></i><span>${k}</span></button>`).join('')}</div>`).join('');
   $('slinger').querySelectorAll('.sl-kaart').forEach(b => b.onclick = () => {
     const k = b.dataset.k; if (slingerUit.has(k)) slingerUit.delete(k); else slingerUit.add(k); renderSlinger(); save();
   });
   const alle = [1, 2, 3].flatMap(l => WORDS[l]); const n = alle.filter(magWoord).length;
-  $('slingerNote').textContent = slingerUit.size === 0 ? `Alle klanken staan aan. De minigraver en de kraan kiezen uit ${alle.length} woorden.`
+  $('slingerNote').textContent = slingerUit.size === 0 ? `Alle klanken staan aan. Op M3 kiezen de minigraver en de kraan uit ${alle.length} woorden.`
     : `Uit: ${[...slingerUit].join(', ')}. Er blijven ${n} van de ${alle.length} woorden over.` + (n < 8 ? ' Dat is weinig: dan komen er toch ook andere woorden langs.' : '');
 }
 $('slingerAll').onclick = () => { slingerUit.clear(); renderSlinger(); };
 window.__slinger = { slingerUit, magWoord, pickWords };
 $('ouderClose').onclick = () => { save(); $('ouder').classList.add('hidden'); };
 $('codeWis').onclick = () => {
-  if (!confirm('Alle voortgang op dit apparaat wissen? Schrijf eerst de code op als je die nog wilt bewaren.')) return;
+  if (!wisKlaar) { wisKlaar = true; $('codeWis').textContent = 'Zeker weten? Tik nog een keer'; return; }   // eerst de code opschrijven kan dan nog
   saveReady = false; writeCookie('', 0); location.reload();
 };
 $('soundBtn').onclick = () => { settings.sound = !settings.sound; $('soundOff').classList.toggle('hidden', settings.sound); sfxOut(); if (settings.sound) sfx.tap(); };
@@ -2933,7 +3273,20 @@ const SAVE_KEYS = ['uitleg', 'threshold', 'voice', 'focus', 'bonus', 'hulp', 'zw
 function save() {
   if (!saveReady) return;
   const inst = {}; for (const k of SAVE_KEYS) inst[k] = settings[k];
-  writeCookie(JSON.stringify({ c: makeCode(), s: inst, w: stats.woorden.niveau, u: [...slingerUit] }), 60 * 60 * 24 * 400);
+  writeCookie(JSON.stringify({ c: makeCode(), s: inst, u: [...slingerUit], n: pakStats(), p: [4, 5, 6].map(l => tekstNr[l]).join('.'), r: Object.entries(records).map(([k, v]) => k + '-' + v).join('_'), k: keur.last ? [keur.last.ok, keur.last.n] : undefined }), 60 * 60 * 24 * 400);
+}
+/* alle onderdelen kort opgeschreven: stap-goed-fout-laatste tien-dag-gehaald-vlag-uitleg */
+const NAAM_ORDE = [...CODE_TYPES, 'bordjes', 'woorden', 'klok', 'geld', 'meten'];
+const b36 = (n) => Math.max(0, n | 0).toString(36), uit36 = (x) => parseInt(x, 36) || 0;
+const pakStats = () => NAAM_ORDE.map(k => { const s = stats[k]; return [s.niveau, b36(s.goed), b36(s.fout), parseInt('1' + s.hist.join(''), 2).toString(36), b36(s.dag), s.geh.map(b36).join('.'), (s.instap ? 1 : 0) + (s.klaar ? 2 : 0), b36(s.uitleg)].join('-'); }).join('_');
+function leesStats(str) {
+  String(str).split('_').forEach((r, i) => {
+    const k = NAAM_ORDE[i], f = r.split('-'); if (!k || f.length < 8) return;
+    const s = stats[k];
+    s.niveau = Math.max(1, Math.min(maxNiv(k), Number(f[0]) || 1)); s.goed = uit36(f[1]); s.fout = uit36(f[2]);
+    s.hist = uit36(f[3]).toString(2).slice(1).split('').filter(Boolean).map(Number); s.dag = uit36(f[4]);
+    s.geh = [0, 1, 2, 3].map(j => uit36(f[5].split('.')[j] || '0')); s.instap = !!(f[6] & 1); s.klaar = !!(f[6] & 2); s.uitleg = uit36(f[7]);
+  });
 }
 function loadSaved() {
   const d = readCookie();
@@ -2941,7 +3294,11 @@ function loadSaved() {
   if (d && Array.isArray(d.u)) d.u.forEach(k => slingerUit.add(k));
   let ok = false;
   if (d && d.c) ok = applyCode(d.c);
-  if (d && d.w > 1) { stats.woorden.niveau = Math.min(3, d.w); stats.woorden.instap = false; }
+  if (d && d.w > 1) stats.woorden.niveau = Math.min(3, d.w);   // bewaard met een oudere versie
+  if (d && d.n) leesStats(d.n);
+  if (d && d.p) d.p.split('.').forEach((v, i) => { tekstNr[i + 4] = Number(v) || 0; });
+  if (d && d.r) d.r.split('_').forEach(x => { const [k, v] = x.split('-'); if (Number(v)) records[k] = Number(v); });
+  if (d && d.k) keur.last = { ok: d.k[0], n: d.k[1], mis: [] };
   saveReady = true;
   if (ok && roadPieces > 0) { const el = $('welkomTerug'); el.textContent = `Welkom terug, uitvoerder. Je hebt al ${roadPieces} ${roadPieces === 1 ? 'klus' : 'klussen'} geklaard.`; el.classList.remove('hidden'); }
   save();
@@ -2951,22 +3308,31 @@ function rebuildDorp(road, lamps) {
   for (let i = bonusCount; i < lamps; i++) addLamp(i, false);
   roadPieces = Math.max(roadPieces, road); bonusCount = Math.max(bonusCount, lamps);
 }
+/* De code heeft 20 tekens in groepjes van 4. Oude codes van 8 tot 10 tekens blijven werken. */
+const CODE_VELDEN = [['road', 1024], ['lamps', 256], ['zw', 6], ['kr', 256], ['keurN', 128], ['pr', 16]];
+const codeChk = (body) => { let a = 7, b = 3; [...body].forEach((c, i) => { const v = CODE_ABC.indexOf(c); a = (a * 5 + v + i) % 32; b = (b * 3 + v * (i + 2)) % 31; }); return CODE_ABC[a] + CODE_ABC[b]; };
 function makeCode() {
-  let n = 0;
-  for (const k of CODE_TYPES) n = n * 3 + (Math.min(3, Math.max(1, stats[k].niveau)) - 1);
-  n = ((n * 64 + Math.min(63, roadPieces)) * 32 + Math.min(31, bonusCount)) * 6 + Math.min(5, zwaar.earned);
-  // nieuw: bordjes-niveau, gelezen kranten en keuringen
-  n = ((n * 3 + (Math.min(3, Math.max(1, stats.bordjes.niveau)) - 1)) * 16 + Math.min(15, krant.gelezen)) * 7 + Math.min(6, keur.count);
-  n = n * 16 + Math.min(15, printk.idx);
+  let n = 0n;
+  for (const k of NAAM_ORDE) n = n * 7n + BigInt(stats[k].niveau - 1);
+  const v = { road: roadPieces, lamps: bonusCount, zw: zwaar.earned, kr: krant.gelezen, keurN: keur.count, pr: printk.idx };
+  for (const [k, m] of CODE_VELDEN) n = n * BigInt(m) + BigInt(Math.min(m - 1, v[k]));
   let out = '';
-  for (let i = 0; i < 9; i++) { out = CODE_ABC[n % 32] + out; n = Math.floor(n / 32); }
-  const chk = [...out].reduce((a, c, i) => a + CODE_ABC.indexOf(c) * (i + 1), 0) % 32;
-  out += CODE_ABC[chk];
-  return out.slice(0, 3) + '-' + out.slice(3, 6) + '-' + out.slice(6);
+  for (let i = 0; i < 18; i++) { out = CODE_ABC[Number(n % 32n)] + out; n /= 32n; }
+  return (out + codeChk(out)).match(/.{4}/g).join('-');
+}
+function leesNieuweCode(c) {
+  const body = c.slice(0, 18); if (codeChk(body) !== c.slice(18)) return null;
+  let n = 0n; for (const ch of body) n = n * 32n + BigInt(CODE_ABC.indexOf(ch));
+  const d = {};
+  for (const [k, m] of [...CODE_VELDEN].reverse()) { d[k] = Number(n % BigInt(m)); n /= BigInt(m); }
+  d.niv = {};
+  for (const k of [...NAAM_ORDE].reverse()) { d.niv[k] = Number(n % 7n) + 1; n /= 7n; if (d.niv[k] > maxNiv(k)) return null; }
+  return n === 0n ? d : null;
 }
 function readCode(str) {
   const c = String(str).toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/I/g, '1');
-  // 9 tekens (nieuw), 8 tekens (met zware klus) of 7 tekens (oude code)
+  if (c.length === 20 && ![...c].some(ch => CODE_ABC.indexOf(ch) < 0)) return leesNieuweCode(c);
+  // oudere codes: 9 tekens, 8 tekens (met zware klus) of 7 tekens (oude code)
   if ((c.length < 7 || c.length > 10) || [...c].some(ch => CODE_ABC.indexOf(ch) < 0)) return null;
   const body = c.slice(0, -1);
   const chk = [...body].reduce((a, ch, i) => a + CODE_ABC.indexOf(ch) * (i + 1), 0) % 32;
@@ -2985,10 +3351,12 @@ function readCode(str) {
 }
 function applyCode(str) {
   const d = readCode(str); if (!d) return false;
-  CODE_TYPES.forEach((k, i) => { stats[k].niveau = d.lv[i]; stats[k].instap = false; stats[k].streak = 0; });
+  const zet = (k, n) => { const s = stats[k]; s.niveau = n; s.hist = []; s.streak = 0; s.klaar = false; s.instap = true; };   // instap: hij vindt snel zijn eigen stap
+  if (d.niv) for (const k in d.niv) zet(k, d.niv[k]);
+  else CODE_TYPES.forEach((k, i) => zet(k, k === 'tellen' && d.lv[i] === 3 ? 4 : d.lv[i]));   // zandscheppen tellen kan hij al
   rebuildDorp(d.road, d.lamps);
   zwaar.earned = Math.max(zwaar.earned, d.zw); showVehicles(zwaar.earned); updateBeacon();
-  if (d.bo > 1) { stats.bordjes.niveau = d.bo; stats.bordjes.instap = false; }
+  if (d.bo > 1) zet('bordjes', d.bo);
   krant.gelezen = Math.max(krant.gelezen, d.kr);
   printk.idx = Math.max(printk.idx, d.pr);
   while (keur.count < d.keurN) { addKeurBord(keur.count); keur.count++; }
@@ -3027,14 +3395,17 @@ const VERHALEN = [
   { t: 'De keurmeester', z: 'Vandaag komt de keurmeester. Hij kijkt of alles goed is. Staan de hekken recht? Is de weg mooi glad? Doet de lamp het? Hij zet een vink op zijn lijst. Alles is goed. Raff krijgt een stempel.' },
   { t: 'Raff is de baas', z: 'Bram is ziek. Wie is nu de baas? Raff! Hij pakt de werkbon. Hij leest wat er moet. Eerst de weg, dan de lamp, dan het hek. Aan het eind van de dag is alles klaar. Bram is trots op Raff.' },
 ];
+VERHALEN.push(...VERHALEN2);
 const krant = { gelezen: 0, open: null };
 function krantNieuws() {
-  const road = roadPieces, huis = Math.floor(road / 4), lamp = bonusCount, veh = zwaar.earned;
+  const road = roadPieces, wn = wijkNu(), huis = Math.floor(Math.min(road, WEG_MAX) / 4) - Math.max(0, Math.floor(Math.min(road, WEG_MAX) / WIJK_LEN) - 1), lamp = bonusCount, veh = zwaar.earned;
   if (!road) return { kop: 'Raff is de nieuwe uitvoerder', z: 'Raff is de nieuwe uitvoerder. Hij heeft een helm en een werkbon. Het dorp is nog leeg. Er ligt nog geen weg. Raff gaat aan de slag.' };
   const zin = [`Het dorp van Raff groeit.`];
-  zin.push(road === 1 ? 'Er ligt nu 1 stuk weg.' : `Er liggen nu ${road} stukken weg.`);
+  zin.push(road === 1 ? 'Er ligt nu 1 stuk weg.' : `Er liggen nu ${Math.min(road, WEG_MAX)} stukken weg.`);
   if (huis) zin.push(huis === 1 ? 'Er staat al 1 huis.' : `Er staan al ${huis} huizen.`);
   else zin.push(`Nog ${4 - road} klus${4 - road === 1 ? '' : 'sen'}, dan komt er een huis.`);
+  if (wn) zin.push(`Raff bouwt nu aan ${wijkNamen[wn]}.`);
+  const klaar = Math.min(WIJK_N, Math.floor(road / WIJK_LEN)); if (klaar > 1) zin.push(`Er staat ook ${wijkBouw[klaar - 1]}.`);
   if (lamp) zin.push(lamp === 1 ? 'Langs de weg staat een lamp.' : `Langs de weg staan ${lamp} lampen.`);
   if (veh) zin.push(veh === 1 ? 'In de remise staat een nieuw voertuig.' : `In de remise staan ${veh} voertuigen.`);
   if (keur.count) zin.push(keur.count === 1 ? 'De keurmeester was er al een keer.' : `De keurmeester was er al ${keur.count} keer.`);
@@ -3043,20 +3414,21 @@ function krantNieuws() {
 }
 const woorden = (t) => t.split(' ').map(w => `<span class="w">${w}</span>`).join(' ');
 const helm = (on) => `<svg viewBox="0 0 40 32" class="kr-helm ${on ? 'on' : ''}"><path d="M4 24a16 16 0 0 1 32 0z"/><rect x="2" y="23" width="36" height="5" rx="2"/></svg>`;
-const gem = (ks) => Math.round(ks.reduce((a, k) => a + stats[k].niveau, 0) / ks.length);
+const helmen = (ks) => Math.max(1, Math.round(6 * ks.reduce((a, k) => a + stats[k].niveau / maxNiv(k), 0) / ks.length));   // zes helmen, zonder niveauletters
 function renderKrantSide() {
-  const klus = roadPieces, doel = 12;
-  $('krKaart').innerHTML = `<div class="kr-kaart-kop">Klussenkaart: ${klus} ${klus === 1 ? 'klus' : 'klussen'} geklaard</div><div class="kr-vakjes">${Array.from({ length: Math.max(doel, klus) }, (_, i) => `<span class="kr-vak ${i < klus ? 'vol' : ''}">${i < klus ? '✓' : i + 1}</span>`).join('')}</div>`;
+  const klus = roadPieces, w = roadPieces < WEG_MAX ? wijkVan(roadPieces) : WIJK_N - 1, van = w * WIJK_LEN;
+  $('krKaart').innerHTML = `<div class="kr-kaart-kop">Klussenkaart: ${klus} ${klus === 1 ? 'klus' : 'klussen'} geklaard${w ? `<small>Nu: ${wijkNamen[w]}</small>` : ''}</div><div class="kr-vakjes">${Array.from({ length: WIJK_LEN }, (_, j) => van + j).map(i => `<span class="kr-vak ${i < klus ? 'vol' : ''}">${i < klus ? '✓' : i + 1}</span>`).join('')}</div>`;
   const recs = Object.entries(records).filter(([k]) => String(k)[0] !== 'z').map(([, v]) => v);
   const rows = [
-    ['Shovel', 'rekenen tot 20', gem(['tellen', 'erbij', 'eraf', 'splitsen', 'tien_en'])],
-    ['Minigraver', 'woorden schrijven', stats.spellen.niveau],
-    ['Kraan', 'woorden lezen' + (recs.length ? `, record ${Math.min(...recs)} s` : ''), stats.lezen.niveau],
-    ['Plein', 'briefjes lezen', stats.bordjes.niveau],
-    ['Bouwkeet', 'woorden begrijpen', stats.woorden.niveau],
+    ['Shovel', 'sommen maken', helmen(SHOVEL)],
+    ['Tekentafel', 'klok, geld en meten', helmen(TAFEL)],
+    ['Minigraver', 'woorden schrijven', helmen(['spellen'])],
+    ['Kraan', 'woorden lezen' + (recs.length ? `, record ${Math.min(...recs)} s` : ''), helmen(['lezen'])],
+    ['Plein', 'lezen en begrijpen', helmen(['bordjes'])],
+    ['Bouwkeet', 'woorden begrijpen', helmen(['woorden'])],
   ];
-  if (settings.bonus === 'on' || bonusCount) rows.push(['Dieplader', `rekenen tot 100, ${bonusCount} ${bonusCount === 1 ? 'lamp' : 'lampen'}`, gem(DTYPES)]);
-  let html = rows.map(([m, w, lv]) => `<div class="kr-rij"><div><b>${m}</b><small>${w}</small></div><div class="kr-helmen">${[1, 2, 3].map(i => helm(i <= lv)).join('')}</div></div>`).join('');
+  if (settings.bonus === 'on' || bonusCount) rows.push(['Dieplader', `sprongen en verhaaltjes, ${bonusCount} ${bonusCount === 1 ? 'lamp' : 'lampen'}`, helmen(DTYPES)]);
+  let html = rows.map(([m, w, lv]) => `<div class="kr-rij"><div><b>${m}</b><small>${w}</small></div><div class="kr-helmen">${[1, 2, 3, 4, 5, 6].map(i => helm(i <= lv)).join('')}</div></div>`).join('');
   if (settings.zwaar === 'on' || zwaar.earned) html += `<div class="kr-rij"><div><b>Zware Klus</b><small>voertuigen in de remise</small></div><div class="kr-getal">${zwaar.earned} van 5</div></div>`;
   html += `<div class="kr-rij"><div><b>Keurmeester</b><small>${keur.last ? `laatste keuring ${keur.last.ok} van ${keur.last.n} goed` : 'nog geen keuring'}</small></div><div class="kr-getal">${keur.count}x</div></div>`;
   html += `<div class="kr-rij"><div><b>Bouwkrant</b><small>voorgelezen</small></div><div class="kr-getal">${krant.gelezen}x</div></div>`;
@@ -3182,4 +3554,4 @@ window.render_game_to_text = () => JSON.stringify({
 });
 loadSaved();
 // testhaakjes
-window.__t = { settings, stats, newWerkbon, addRoadPiece, setDorp: (r, l) => rebuildDorp(r, l), goCam, get werkbon() { return werkbon; }, get task() { return task; }, CAMS, get spel() { return spel; }, get speechEnd() { return speechEnd; } };
+window.__t = { settings, stats, newWerkbon, addRoadPiece, setDorp: (r, l) => rebuildDorp(r, l), goCam, get werkbon() { return werkbon; }, get task() { return task; }, CAMS, naarWijk, makeTask, startTask, omhoog, telMee, kiesStap, renderNiveau, openOuder, tekstNr, records, keur, pakStats, leesStats, vandaag, get roadPieces() { return roadPieces; }, get spel() { return spel; }, get speechEnd() { return speechEnd; } };

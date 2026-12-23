@@ -399,3 +399,60 @@ a.big-btn{display:inline-flex;align-items:center;justify-content:center;text-dec
 .uitleg-modal .modal-actions .big-btn{font-size:clamp(17px,2.2vw,22px);padding:8px 18px;min-height:52px}
 .zwaar-modal .modal-actions{margin-top:14px}
 @media (max-width:700px){.begin-btn{font-size:16px;padding:6px 12px}.hud-left .begin-btn{margin-right:-80px}}
+
+/* ---------- Niveaus E3 t/m E4: sommen, tekentafel, teksten ---------- */
+.q-rij{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.q-cel{display:inline-grid;place-items:center;min-width:clamp(52px,7vw,72px);height:clamp(44px,6vw,58px);padding:0 8px;border:3px solid var(--ink);border-radius:10px;background:#fff;font:800 clamp(24px,3.4vw,34px) var(--font-display)}
+.q-cel.leeg{border-color:var(--orange);background:#FFF4E0}
+.q-getal{display:inline-block;margin-left:12px;font:800 clamp(34px,5vw,52px)/1 var(--font-display);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 16px;letter-spacing:4px;vertical-align:middle}
+.q-getal i{font-style:normal;color:var(--red)}
+.ans.lang{font-size:clamp(19px,2.5vw,27px);line-height:1.1;padding:4px 12px;height:auto;min-height:clamp(52px,7vw,64px)}
+.q-opts:has(.lang){grid-template-columns:1fr 1fr}
+.q-wrap{display:flex;gap:18px;align-items:center;width:100%}
+.q-pic{flex:0 1 46%;min-width:0;display:flex;justify-content:center;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px}
+.q-pic svg{width:100%;max-width:400px;height:auto;max-height:clamp(120px,30vh,210px)}
+.q-opts{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;min-width:0}
+.gat{display:inline-block;min-width:3em;text-align:center;border-bottom:4px dashed var(--orange);line-height:1}
+.opt{display:block;width:100%;text-align:left;font:700 clamp(19px,2.3vw,24px)/1.25 var(--font-read);padding:9px 16px;min-height:50px;border-radius:14px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.opt.wrong{background:#eee;color:#8a8a8a;border-color:#999;box-shadow:0 2px 0 #999;animation:shake .4s}
+.opt.right{background:var(--green);color:#fff}
+.lees-vraag{display:flex;flex-direction:column;gap:9px;width:100%}
+.lees-q{margin:0 0 2px;font:700 clamp(20px,2.5vw,26px)/1.25 var(--font-read)}
+.lees-q b{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--ink);color:#fff;font-size:.8em;margin-right:8px}
+.bet-q{display:block;margin-top:2px}
+#panel.lees .boss{display:none}
+#panel.lees .panel-body{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+#panel.lees{max-height:calc(100dvh - 100px);overflow:auto;touch-action:pan-y}
+#panel.lees .task-text{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 16px 12px;font-weight:400;font-size:clamp(19px,2.2vw,24px);line-height:1.55}
+.lees-titel{display:block;font:800 1.2em/1.2 var(--font-display);margin-bottom:4px}
+.lz.geel{background:#FFE27A;border-radius:6px;box-shadow:0 0 0 4px #FFE27A}
+.lees-uitleg{text-align:left;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 16px;font-size:clamp(18px,2.2vw,23px);line-height:1.6;font-family:var(--font-read)}
+.bet-zin{font-size:clamp(19px,2.4vw,25px);font-family:var(--font-read)}
+@media (orientation:portrait){#panel.lees .panel-body{grid-template-columns:1fr;gap:12px}}
+@media (max-width:480px){.bord-item span{font-size:13px}}
+@media (max-width:560px){.q-wrap{flex-direction:column;gap:10px}.q-pic{flex:none;width:100%}.q-pic svg{max-height:21vh}.q-opts{width:100%;grid-template-columns:1fr 1fr}.ans.lang{padding:0 6px}}
+/* ---------- Niveauoverzicht voor ouders ---------- */
+.inst-kop{margin-top:22px!important}
+.niv-sam{background:#fff8e3;border:2px solid #e0c98a;border-radius:14px;padding:8px 14px;margin:8px 0;font-size:16px;line-height:1.45}
+.niv-sam p{margin:5px 0}
+#nivBox h3{font:800 20px var(--font-display);margin:16px 0 2px}
+.niv-rij{display:grid;grid-template-columns:1.25fr auto 1.35fr auto;gap:4px 14px;align-items:center;padding:9px 0;border-bottom:1px solid #ddd3bd}
+.niv-rij small{display:block;font-size:13px;color:#555;line-height:1.35}
+.niv-naam b{font-size:16px}
+.niv-lad{display:flex;gap:3px}
+.lad{width:38px;height:30px;display:grid;place-items:center;border-radius:8px;border:2px solid #b9b09c;background:#f1ecdf;color:#6b6353;font-weight:700;font-size:14px}
+.lad.ok{background:#2FA84F;border-color:#1f7a38;color:#fff}
+.lad.bezig{border-color:var(--ink);color:var(--ink);background:linear-gradient(90deg,var(--yellow) var(--p),#fff var(--p))}
+.lad.eerder{border-color:#1f7a38;color:#1f7a38}
+.lad.nvt{border-style:dotted;background:none;color:#8b836f;text-decoration:line-through}
+.niv-st{display:inline-block;font-size:13px;font-weight:700;border-radius:8px;padding:1px 8px;background:#e9e3d4;color:#444}
+.niv-st.hoger{background:#d5efdc;color:#155c2a}
+.niv-st.op{background:#FFE9A8;color:#5a4200}
+.niv-st.onder{background:#FFD9C7;color:#8a2c07}
+.niv-kies{font-size:13px;color:#555}
+.niv-kies select{display:block;font:600 15px system-ui,sans-serif;padding:6px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);max-width:130px}
+@media (max-width:700px){.niv-rij{grid-template-columns:1fr auto}.niv-info{grid-row:2}.niv-kies select{max-width:120px}.ouder-modal .seg{flex-wrap:wrap}.lad{width:33px}}
+.saverow .code{overflow-wrap:anywhere}
+.kr-kaart-kop small{display:block;font-weight:600}
+.kr-helm{width:24px;height:20px}

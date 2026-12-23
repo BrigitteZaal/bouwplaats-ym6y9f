@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 32%22%3E%3Cpath d=%22M4 24a16 16 0 0 1 32 0z%22 fill=%22%23FFC61A%22/%3E%3C/svg%3E">
 <title>Raffs Bouwplaats</title>
 <link href="fonts/fonts.css" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=6">
 <script type="importmap">
 { "imports": { "three": "./lib/three.module.js" } }
 </script>
@@ -214,6 +214,10 @@
 <div id="ouder" class="screen hidden">
   <div class="modal ouder-modal">
     <h2>Voor ouders</h2>
+    <div class="niv-kop"><h2>Niveau van Raff</h2><p class="note">M3 en E3 zijn midden en eind groep 3, M4 en E4 midden en eind groep 4. Groen is gehaald, geel is waar hij nu aan werkt. Raff ziet deze letters niet.</p></div>
+    <div id="nivBox"></div>
+    <p class="note">Dit overzicht laat zien wat Raff in het spel goed maakt. Het is geen officiële Cito-score. Alleen zijn eerste poging zonder hulp telt mee. Bij 8 van de 10 goed, of 5 goed achter elkaar, gaat hij een niveau omhoog. Bij veel fouten gaat hij vanzelf een stap terug. Je kunt een stap ook zelf kiezen.</p>
+    <h2 class="inst-kop">Instellingen</h2>
     <div class="setting">
       <label>Uitleg na fouten</label>
       <div class="seg" data-key="uitleg">
@@ -229,11 +233,11 @@
     <div class="setting">
       <label>Werkbon</label>
       <div class="seg" data-key="focus">
-        <button data-v="mix">Mix</button><button data-v="shovel">Shovel</button><button data-v="graver">Minigraver</button><button data-v="kraan">Kraan</button><button data-v="dieplader">Dieplader</button><button data-v="bordjes">Bordjes</button><button data-v="woorden">Woorden</button>
+        <button data-v="mix">Mix</button><button data-v="shovel">Shovel</button><button data-v="graver">Minigraver</button><button data-v="kraan">Kraan</button><button data-v="dieplader">Dieplader</button><button data-v="bordjes">Lezen</button><button data-v="woorden">Woorden</button><button data-v="tafel">Tekentafel</button>
       </div>
     </div>
     <div class="setting">
-      <label>Bonusklus dieplader (rekenen t/m 100)</label>
+      <label>Bonusklus dieplader (sprongen, tafels, verhaaltjes)</label>
       <div class="seg" data-key="bonus">
         <button data-v="on">Aan</button><button data-v="off">Uit</button>
       </div>
@@ -264,19 +268,15 @@
     </div>
     <div class="slinger-box">
       <div class="slinger-head"><label>Letterslinger</label><button id="slingerAll" class="big-btn ghost small">Alles aan</button></div>
-      <p class="note">Tik een kaartje uit als Raff die klank nog niet kent. Woorden met die klank komen dan niet meer in de minigraver en de kraan. De Zware Klus heeft eigen klanken en blijft zoals hij is.</p>
+      <p class="note">Tik een kaartje uit als Raff die klank nog niet kent. Woorden met die klank komen dan op M3 niet meer in de minigraver en de kraan. Vanaf E3 zijn alle klanken nodig. De Zware Klus heeft eigen klanken en blijft zoals hij is.</p>
       <div id="slinger" class="slinger"></div>
       <p class="note" id="slingerNote"></p>
     </div>
-    <table class="stats">
-      <thead><tr><th>Onderdeel</th><th>Goed</th><th>Fout</th><th>Uitleg</th><th>Niveau</th></tr></thead>
-      <tbody id="statsBody"></tbody>
-    </table>
     <p class="note" id="recBody"></p>
-    <p class="note">Hulp bij rekenen, Vanzelf: op niveau 1 zie je de zandhoopjes, op niveau 2 ligt er een zeil over met alleen het getal, op niveau 3 staat alleen de som op het bord. Na 2 fouten komen de rondjes terug in de uitleg. Een andere keuze geldt vanaf de volgende opdracht.</p>
+    <p class="note">Hulp bij rekenen, Vanzelf, geldt voor M3: op stap 1 zie je de zandhoopjes, op stap 2 ligt er een zeil over met alleen het getal, op stap 3 staat alleen de som op het bord. Na 2 fouten komen de rondjes terug in de uitleg. Een andere keuze geldt vanaf de volgende opdracht.</p>
     <div class="savebox">
       <div class="saverow"><span>Voortgangscode</span><b id="codeOut" class="code"></b></div>
-      <div class="saverow"><input id="codeIn" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="14" placeholder="Code invullen"><button id="codeGo" class="big-btn ghost small">Verder spelen</button></div>
+      <div class="saverow"><input id="codeIn" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="30" placeholder="Code invullen"><button id="codeGo" class="big-btn ghost small">Verder spelen</button></div>
       <p class="note" id="codeMsg"></p>
       <p class="note" id="saveNote"></p>
       <div class="saverow"><span>Begin opnieuw op dit apparaat</span><button id="codeWis" class="big-btn ghost small">Voortgang wissen</button></div>
@@ -293,6 +293,6 @@
 </div>
 
 <div id="debug" class="hidden"></div>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=6"></script>
 </body>
 </html>
