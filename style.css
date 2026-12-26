@@ -456,3 +456,5 @@ a.big-btn{display:inline-flex;align-items:center;justify-content:center;text-dec
 .saverow .code{overflow-wrap:anywhere}
 .kr-kaart-kop small{display:block;font-weight:600}
 .kr-helm{width:24px;height:20px}
+
+.seg[data-key="focus"]{flex-wrap:wrap;flex-shrink:1;min-width:0;background:#fff}

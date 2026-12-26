@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { LABELS, maxNiv, labelVan, labelIdx, doelIdx, WAT, NIV, QPIECES, QPHRASES, wijkNamen, wijkBouw, maakSom } from './stof.js?v=6';
-import { SPELW, REGELS, LEESW, STUKJES, WBET, TEKSTEN, VERHALEN2 } from './taalstof.js?v=6';
+import { LABELS, maxNiv, labelVan, labelIdx, doelIdx, WAT, NIV, QPIECES, QPHRASES, wijkNamen, wijkBouw, maakSom } from './stof.js?v=7';
+import { SPELW, REGELS, LEESW, STUKJES, WBET, TEKSTEN, VERHALEN2 } from './taalstof.js?v=7';
 
 /* =========================================================
    Raffs Bouwplaats — stap 2: shovel (rekenen), minigraver (spellen), kraan (lezen)
@@ -303,7 +303,7 @@ async function speak(text) {
 window.__speechParts = speechParts;
 window.__audio = () => ({ state: actx && actx.state, clips: Object.keys(clipBuf).length, sfx: Object.keys(sfxBuf).length, motor: !!motor });
 window.__checkSpeech = () => { const miss = new Set(); const chk = (t) => { if (speechParts(t).some(x => !x)) miss.add(t); };
-  for (let k = 0; k < 400; k++) for (const ty in TYPES) for (let lv = 1; lv <= maxNiv(ty); lv++) { const t = makeTask(ty, lv); if (ty === 'lezen') { t.words.forEach(w => { chk('Zoek het woord: ' + w.w); t.word = w; chk(uitlegFor(t).say); }); continue; } chk(t.say); if (t.tekst) t.qi = 0; chk(uitlegFor(t).say); }
+  for (let k = 0; k < 400; k++) for (const ty in TYPES) for (let lv = 1; lv <= maxNiv(ty); lv++) { const t = bouwTask(ty, lv); if (ty === 'lezen') { t.words.forEach(w => { chk('Zoek het woord: ' + w.w); t.word = w; chk(uitlegFor(t).say); }); continue; } chk(t.say); if (t.tekst) t.qi = 0; chk(uitlegFor(t).say); }
   for (const k in PHRASES) if (/^(l|w|t|n|a)[a-z]0$/.test(k)) chk(PHRASES[k]);
   return [...miss]; };
 
@@ -1479,7 +1479,35 @@ function kiesVers(sleutel, lijst, id) {
   r.push(id(x)); if (r.length > Math.floor(lijst.length * .7)) r.shift();
   return x;
 }
+/* Onthoudt per onderdeel welke opgaven Raff net had (als korte codes, ook na het afsluiten).
+   Een nieuwe opgave is er een die niet in dat lijstje staat; is alles geweest, dan de langst geleden. */
+const net = {};
+const netMax = (type) => type === 'lezen' ? 48 : 26;
+const kort = (str) => { let x = 7; for (const c of str) x = (x * 31 + c.codePointAt(0)) % 1000003; return (x % 1296).toString(36).padStart(2, '0'); };
+function netSleutels(t) {
+  if (t.words) return t.words.map(w => kort(w.w));
+  if (t.word) return [kort(t.word.w)];
+  if (t.item) return [kort(t.item.id)];
+  if (t.bet) return [kort(t.bet[0])];
+  if (t.zinnen) return t.zinnen.map(z => kort(z.s));
+  return [kort([t.sign || '', String(t.text).replace(/<[^>]*>/g, ''), t.answer, t.values || '', t.type === 'meten' ? t.pic : ''].join('|'))];
+}
 function makeTask(type, forceLevel) {
+  const lv = forceLevel ?? niveau(type), lijst = net[type] = net[type] || [];
+  let best = null, laagst = Infinity, sl = [];
+  for (let i = 0; i < 40; i++) {
+    const t = bouwTask(type, lv);
+    if (t.zwaar || t.tekst) return t;   // zware klus en leesteksten hebben hun eigen volgorde
+    const k = netSleutels(t), oud = k.reduce((a, x) => a + lijst.lastIndexOf(x) + 1, 0);
+    if (oud < laagst) { best = t; laagst = oud; sl = k; }
+    if (!oud) break;
+  }
+  lijst.push(...sl); while (lijst.length > netMax(type)) lijst.shift();
+  return best;
+}
+/* een foute opgave mag juist snel terugkomen */
+function netVergeet(t) { const l = net[t.type]; if (l && !t.tekst && !t.zwaar) { const k = netSleutels(t.words && t.word ? { word: t.word } : t); net[t.type] = l.filter(x => !k.includes(x)); } }
+function bouwTask(type, forceLevel) {
   const lv = forceLevel ?? niveau(type);
   const t = { type, lv, tries: 0, hulp: hulpVoor(lv) };
   const som = maakSom(type, lv);
@@ -1491,7 +1519,7 @@ function makeTask(type, forceLevel) {
     if (type === 'woorden') { const x = kiesVers('w' + lv, WBET[lv], y => y[0]); return Object.assign(t, { mode: 'bet', bet: x, answer: x[2][0], choices: shuffle([...x[2]]), text: x[1].replace(new RegExp(`(${x[0]})`, 'i'), '<b>$1</b>'), say: zegBet(x) }); }
   }
   if (type === 'tellen') {
-    const n = lv === 1 ? rand(3, 5) : lv === 2 ? rand(5, 8) : rand(7, 10);
+    const n = rand(4, 10);
     Object.assign(t, { n, answer: n, mode: 'schep',
       text: `Doe ${N(n)} scheppen zand in de kiepwagen.`,
       say: `Doe zoveel scheppen zand in de kiepwagen: ${n}. Tik op schep. Tik op klaar als ze er allemaal in zitten.` });
@@ -1521,7 +1549,7 @@ function makeTask(type, forceLevel) {
     t.choices = choicesFor(n - a, [n, a, n + a]);
   }
   if (type === 'tien_en') {
-    const n = rand(1, lv === 1 ? 5 : 9);
+    const n = rand(1, 9);
     if (lv === 1) Object.assign(t, { n, answer: 10 + n, mode: 'kies',
       text: `Deze wagen is vol: ${N(10)}. In de andere zitten er ${N(n)}. Hoeveel samen?`,
       say: `Deze kiepwagen is vol. Daar zitten er tien in. In de andere zitten: ${n}. Hoeveel zijn het samen?` });
@@ -1726,11 +1754,11 @@ const VERHAAL = {
 function makeDlTask(t) {
   const lv = t.lv; t.mode = 'kies';
   if (t.type === 'sprong') {
-    const step = lv === 1 ? 10 : lv === 2 ? pick([2, 5]) : pick([2, 5, 10]);
-    const back = lv === 3 && Math.random() < .5;
+    const step = lv === 1 ? 2 : lv === 2 ? pick([2, 5, 10]) : pick([2, 5, 10]);
+    const back = (lv === 3 && Math.random() < .5) || (lv === 1 && Math.random() < .3);
     let start;
-    if (lv === 1) start = 10 * rand(0, 4);
-    else if (lv === 2) start = step === 2 ? 2 * rand(0, 5) : 5 * rand(0, 4);
+    if (lv === 1) start = rand(0, 10);   // M3: sprongen van 2 vanaf elk getal, tot 20
+    else if (lv === 2) start = step === 2 ? 2 * rand(3, 15) : step === 5 ? 5 * rand(0, 5) : 10 * rand(0, 4);
     else start = step === 2 ? 2 * rand(5, 20) : step === 5 ? 5 * rand(2, 12) : rand(1, 9) + 10 * rand(0, 3);
     let values = Array.from({ length: N_POSTS }, (_, i) => start + i * step);
     if (back) values = values.reverse();
@@ -1743,7 +1771,7 @@ function makeDlTask(t) {
   }
   if (t.type === 'tiental') {
     let a, b;
-    if (lv === 1) { b = 10; a = rand(2, 8); }
+    if (lv === 1) { b = 10; a = rand(1, 9); }
     else if (lv === 2) { b = 10 * rand(2, 3); a = b - 10 + rand(1, 8); }
     else { b = 10 * rand(4, 9); a = b - 10 + rand(1, 8); }
     const ans = b - a;
@@ -1990,14 +2018,19 @@ function omhoog(type) {
   const s = stats[type], grens = isGrens(type), li = labelIdx(type, s.niveau);
   let nieuw = null;
   if (grens && !s.geh[li]) { s.geh[li] = vandaag(); nieuw = LABELS[li]; }
-  if (s.niveau < maxNiv(type)) { s.niveau++; s.hist = []; } else s.klaar = true;
+  if (s.niveau < maxNiv(type)) { s.niveau++; s.hist = grens ? [] : s.hist.slice(-1); }   // binnen een niveau telt de laatste goede mee else s.klaar = true;
   s.streak = 0; s.errs = 0;
   return nieuw;
 }
 function omlaag(type, nietOver) {
   const s = stats[type];
-  if (s.niveau <= 1 || nietOver || (type === 'tellen' && s.niveau === 4)) return;   // zand scheppen komt niet meer terug
+  if (s.niveau <= 1 || nietOver || (type === 'tellen' && s.niveau === 2)) return;   // zand scheppen komt niet meer terug
   s.niveau--; s.hist = []; s.klaar = false; s.streak = 0;
+}
+/* hoeveel goede antwoorden achter elkaar er nodig zijn voor de volgende stap */
+function reeksNodig(type) {
+  const s = stats[type], kans = type === 'bordjes' || type === 'woorden' ? 1 : 0;   // drie antwoorden: gokken lukt sneller, dus eentje meer
+  return isGrens(type) ? (s.instap ? 3 : 4) + kans : s.instap ? 1 : 2;   // foutloos gaat snel, na twee fouten iets meer bewijs
 }
 /* Alleen de eerste poging telt mee, zonder hulp en alleen op de stap waar hij nu zit. */
 function telMee(t, ok, beslis = true) {
@@ -2005,23 +2038,21 @@ function telMee(t, ok, beslis = true) {
   t.geteld = true;
   const type = t.type, s = stats[type]; s.dag = vandaag();
   if (t.lv !== s.niveau || (ok && t.hulp1)) return null;
+  if (!ok && s.hist.includes(0)) s.instap = false;   // één foutje mag, bij twee stopt het snelle zoeken
   s.hist.push(ok ? 1 : 0); if (s.hist.length > 10) s.hist.shift();
-  if (!ok) s.instap = false;
   if (!beslis) return null;
-  const h = s.hist, n = h.length, som = h.reduce((a, b) => a + b, 0), alles = (k) => n >= k && h.slice(-k).every(x => x);
-  const snel = !isGrens(type) || (type === 'tellen' && s.niveau === 3);
-  const kans = type === 'bordjes' || type === 'woorden' ? 2 : 0;   // drie antwoorden: gokken lukt sneller, dus strenger
-  if (ok && (snel ? alles(s.instap ? 1 : 3) : (n >= 10 && som >= 8) || alles(5 + kans) || (s.instap && alles(3 + kans)))) return omhoog(type);
-  if (!ok && n >= 8 && h.slice(-8).reduce((a, b) => a + b, 0) <= 3) omlaag(type);
+  const h = s.hist, n = h.length, som = h.reduce((a, b) => a + b, 0);
+  if (ok && (h.slice(-reeksNodig(type)).every(x => x) && n >= reeksNodig(type) || (isGrens(type) && n >= 10 && som >= 8))) return omhoog(type);
+  if (!ok && n >= 5 && h.slice(-5).reduce((a, b) => a + b, 0) <= 2) omlaag(type);   // te snel gegaan: ook vlot weer terug
   return null;
 }
 /* meestal de stap waar hij zit; soms een stapje terug, zodat het blijft hangen */
 function kiesStap(type) {
   const s = stats[type], n = s.niveau;
-  if (n < 2 || labelIdx(type, n) < 1 || (type === 'tellen' && n === 4)) return n;
+  if (n < 2 || labelIdx(type, n) < 1 || s.instap) return n;
   const laagst = NIV[type].indexOf('E3') + 1 || 1;
   if (s.klaar && Math.random() < .3) return rand(Math.min(laagst, n - 1), n - 1);
-  return Math.random() < .2 ? n - 1 : n;
+  return Math.random() < .1 ? n - 1 : n;
 }
 const pct10 = (s) => s.hist.length ? Math.round(100 * s.hist.reduce((a, b) => a + b, 0) / s.hist.length) : null;
 /* wat achterblijft of lang niet geoefend is, komt vaker op de werkbon */
@@ -2042,11 +2073,17 @@ function trek(lijst, n) {
   }
   return uit;
 }
+/* de onderdelen met de laagste stand, voor de groeiklus */
+function zwakste(n) {
+  const stand = (k) => stats[k].klaar ? 9 : labelIdx(k, stats[k].niveau) + (stats[k].niveau - NIV[k].indexOf(labelVan(k, stats[k].niveau)) - 1) / 10 + (stats[k].hist.length ? pct10(stats[k]) / 1000 : 0);
+  return shuffle(REKENEN.concat(['spellen', 'woorden'])).sort((a, b) => stand(a) - stand(b)).slice(0, n);
+}
 const SHOVEL = ['tellen', 'erbij', 'eraf', 'splitsen', 'tien_en'];
 function newWerkbon(bonus = false) {
   const f = settings.focus;
   werkbonBonus = bonus || f === 'dieplader';
   if (werkbonBonus) werkbon = shuffle(['sprong', 'sprong', 'tiental', 'tientallen', 'verhaal', 'verhaal']);
+  else if (f === 'groei') { const [a, b] = zwakste(2); werkbon = shuffle([Array(5).fill(a), Array(5).fill(b)]).flat(); }
   else if (f === 'shovel') werkbon = [...trek(SHOVEL, 4), ...trek(SHOVEL, 4)];
   else if (f === 'graver') werkbon = Array(6).fill('spellen');
   else if (f === 'kraan') werkbon = ['lezen', 'lezen'];
@@ -2054,8 +2091,10 @@ function newWerkbon(bonus = false) {
   else if (f === 'woorden') werkbon = Array(6).fill('woorden');
   else if (f === 'tafel') werkbon = shuffle([...TAFEL, ...TAFEL]);
   else {
-    const ver = stats.erbij.niveau >= 4 && stats.eraf.niveau >= 4;   // dan horen tafels en verhaaltjes er gewoon bij
-    werkbon = shuffle([ver ? [...trek(SHOVEL, 2)] : trek(SHOVEL, 3), ...(ver ? [trek(DTYPES, 1)] : []), trek(TAFEL, 1), Array(4).fill('spellen'), ['lezen'], ['bordjes', 'bordjes'], ['woorden', 'woorden']]).flat();
+    // vijf rekensoorten per werkbon; de drie die het meest nodig hebben krijgen er twee
+    const maal = (l, n) => l.map(k => Array(n).fill(k)), eerst = trek(SHOVEL, 2);
+    const reken = [...eerst, ...trek(DTYPES, 2), ...trek(TAFEL, 1)].sort((a, b) => gewicht(b) - gewicht(a) || Math.random() - .5);
+    werkbon = shuffle([...maal(reken.slice(0, 3), 2), ...maal(reken.slice(3), 1), ['spellen', 'spellen'], ['lezen'], ...maal(trek(['bordjes', 'woorden'], 1), 2)]).flat();
   }
   werkbonZwaar = 0;
   taskIndex = 0; curMachine = null; renderCones();
@@ -2097,7 +2136,7 @@ async function startTask(t) {
   truckA.tarp.hide(); truckB.tarp.hide();
   const H = t.hulp || 'vol';
   truckB.group.visible = true; signB.group.visible = false;
-  if (t.type === 'tellen') sign.draw(String(t.n), 'scheppen');
+  if (t.type === 'tellen' && t.n) sign.draw(String(t.n), 'scheppen');
   else if (t.type === 'erbij' || t.type === 'eraf') {
     const op = t.type === 'erbij' ? '+' : '−';
     sign.draw(H === 'geen' ? `${t.a} ${op} ${t.b}` : H === 'half' ? `${op} ${t.b}` : String(t.a));
@@ -2206,7 +2245,7 @@ async function revealShovel(t) {
 }
 function wrong(msg) {
   sfx.oops();
-  const s = S(task); s.fout++; s.errs++; s.streak = 0; task.tries++; telMee(task, false, task.type !== 'lezen'); save();
+  const s = S(task); s.fout++; s.errs++; s.streak = 0; if (!task.tries) netVergeet(task); task.tries++; telMee(task, false, task.type !== 'lezen'); save();
   const th = Number(settings.threshold);
   if (settings.uitleg === 'on' && s.errs >= th) {
     s.errs = 0; s.uitleg++;
@@ -2591,7 +2630,7 @@ $('uitlegOk').onclick = () => {
     // makkelijkere opgave van hetzelfde soort, daarna weer verder
     if (ctx.t.lv === stats[ctx.t.type].niveau) omlaag(ctx.t.type, grensOnder(ctx.t.type));
     goHome();
-    startTask(makeTask(ctx.t.type, ctx.t.type === 'tellen' && ctx.t.lv === 4 ? 4 : Math.max(1, ctx.t.lv - 1)));
+    startTask(makeTask(ctx.t.type, Math.max(ctx.t.type === 'tellen' && ctx.t.lv > 1 ? 2 : 1, ctx.t.lv - 1)));
   } else if (task) speak(task.say);
 };
 $('helpBtn').onclick = () => { if (!task || busy) return; sfx.tap();
@@ -3209,6 +3248,10 @@ function niveauStatus(k) {
   const s = stats[k], d = (s.klaar ? 4 : labelIdx(k, s.niveau)) - doelIdx();
   return d > 0 ? ['hoger', 'verder dan het doel'] : d === 0 ? ['op', 'werkt aan het doel'] : ['onder', 'nog onder het doel'];
 }
+function volgende(k) {
+  const h = stats[k].hist, i = h.lastIndexOf(0), over = Math.max(1, reeksNodig(k) - (h.length - 1 - i));
+  return `nog ${over === 1 ? '1 goed antwoord' : over + ' goede antwoorden achter elkaar'} tot ${isGrens(k) ? 'het volgende niveau' : 'de volgende stap'}`;
+}
 function renderNiveau() {
   const doel = doelIdx(), groep = (f) => Object.keys(TYPES).filter(f).map(k => TYPES[k].naam.toLowerCase());
   const st = Object.fromEntries(Object.keys(TYPES).map(k => [k, niveauStatus(k)[0]]));
@@ -3225,12 +3268,12 @@ function renderNiveau() {
     const zelfde = (i) => { const L = NIV[k][i], alle = NIV[k].filter(x => x === L).length; return alle > 1 ? `${L} (${NIV[k].slice(0, i + 1).filter(x => x === L).length}/${alle})` : L; };
     return `<div class="niv-rij"><div class="niv-naam"><b>${TYPES[k].naam}</b><small>${s.klaar ? 'E4 gehaald, blijft herhalen' : 'nu: ' + WAT[k][lab]}</small></div>
       <div class="niv-lad">${ladder(k)}</div>
-      <div class="niv-info"><span class="niv-st ${cls}">${tekst}</span><small>${p === null ? 'nieuwe stap, nog geen score' : `laatste ${s.hist.length}: ${p}% goed`}${isNieuw(k) ? "" : ` · ${s.goed} goed, ${s.fout} fout · ${wanneer(s.dag)}`}</small></div>
+      <div class="niv-info"><span class="niv-st ${cls}">${tekst}</span><small>${p === null ? 'nieuwe stap, nog geen score' : `laatste ${s.hist.length}: ${p}% goed${s.hist.length < 5 ? ' (voorlopig)' : ''}`}${isNieuw(k) ? "" : ` · ${s.goed} goed, ${s.fout} fout · ${wanneer(s.dag)}`}</small>${s.klaar || k === 'lezen' || isNieuw(k) ? '' : `<small>${volgende(k)}</small>`}</div>
       <label class="niv-kies">Oefent op <select data-k="${k}">${NIV[k].map((L, i) => `<option value="${i + 1}" ${i + 1 === s.niveau ? 'selected' : ''}>${zelfde(i)}</option>`).join('')}</select></label></div>`;
   };
   $('nivBox').innerHTML = `<div class="niv-sam">${zin.map(z => `<p>${z}</p>`).join('')}</div><h3>Rekenen</h3>${REKENEN.map(rij).join('')}<h3>Taal en lezen</h3>${TAAL.map(rij).join('')}`;
   $('nivBox').querySelectorAll('select').forEach(sel => sel.onchange = () => {
-    const s = stats[sel.dataset.k]; s.niveau = Number(sel.value); s.hist = []; s.instap = false; s.klaar = false; s.streak = 0; s.errs = 0; save(); renderNiveau(); renderSaveInfo();
+    const s = stats[sel.dataset.k]; s.niveau = Number(sel.value); s.hist = []; s.instap = true; s.klaar = false; s.streak = 0; s.errs = 0; save(); renderNiveau(); renderSaveInfo();
   });
 }
 let wisKlaar = false;
@@ -3273,7 +3316,7 @@ const SAVE_KEYS = ['uitleg', 'threshold', 'voice', 'focus', 'bonus', 'hulp', 'zw
 function save() {
   if (!saveReady) return;
   const inst = {}; for (const k of SAVE_KEYS) inst[k] = settings[k];
-  writeCookie(JSON.stringify({ c: makeCode(), s: inst, u: [...slingerUit], n: pakStats(), p: [4, 5, 6].map(l => tekstNr[l]).join('.'), r: Object.entries(records).map(([k, v]) => k + '-' + v).join('_'), k: keur.last ? [keur.last.ok, keur.last.n] : undefined }), 60 * 60 * 24 * 400);
+  writeCookie(JSON.stringify({ c: makeCode(), s: inst, u: [...slingerUit], n: pakStats(), h: NAAM_ORDE.map(k => (net[k] || []).join('')).join('_'), p: [4, 5, 6].map(l => tekstNr[l]).join('.'), r: Object.entries(records).map(([k, v]) => k + '-' + v).join('_'), k: keur.last ? [keur.last.ok, keur.last.n] : undefined }), 60 * 60 * 24 * 400);
 }
 /* alle onderdelen kort opgeschreven: stap-goed-fout-laatste tien-dag-gehaald-vlag-uitleg */
 const NAAM_ORDE = [...CODE_TYPES, 'bordjes', 'woorden', 'klok', 'geld', 'meten'];
@@ -3296,6 +3339,8 @@ function loadSaved() {
   if (d && d.c) ok = applyCode(d.c);
   if (d && d.w > 1) stats.woorden.niveau = Math.min(3, d.w);   // bewaard met een oudere versie
   if (d && d.n) leesStats(d.n);
+  if (d && d.h) d.h.split('_').forEach((r, i) => { if (NAAM_ORDE[i]) net[NAAM_ORDE[i]] = r.match(/../g) || []; });
+  else if (d) for (const k in stats) if (!stats[k].klaar) stats[k].instap = true;   // eerste keer met deze versie: opnieuw snel zijn eigen stap zoeken, niets gaat terug
   if (d && d.p) d.p.split('.').forEach((v, i) => { tekstNr[i + 4] = Number(v) || 0; });
   if (d && d.r) d.r.split('_').forEach(x => { const [k, v] = x.split('-'); if (Number(v)) records[k] = Number(v); });
   if (d && d.k) keur.last = { ok: d.k[0], n: d.k[1], mis: [] };
@@ -3380,7 +3425,7 @@ function showCodeOnDone() {
 }
 const hadSave = false;
 window.__stats = stats;
-window.__save = { canStore: () => canStore, makeCode, readCode, applyCode, hadSave };
+window.__save = { canStore: () => canStore, makeCode, readCode, applyCode, hadSave, save };
 
 /* ---------------- Bouwkrant: voorlezen en voortgang ---------------- */
 const VERHALEN = [
@@ -3554,4 +3599,4 @@ window.render_game_to_text = () => JSON.stringify({
 });
 loadSaved();
 // testhaakjes
-window.__t = { settings, stats, newWerkbon, addRoadPiece, setDorp: (r, l) => rebuildDorp(r, l), goCam, get werkbon() { return werkbon; }, get task() { return task; }, CAMS, naarWijk, makeTask, startTask, omhoog, telMee, kiesStap, renderNiveau, openOuder, tekstNr, records, keur, pakStats, leesStats, vandaag, get roadPieces() { return roadPieces; }, get spel() { return spel; }, get speechEnd() { return speechEnd; } };
+window.__t = { settings, stats, newWerkbon, addRoadPiece, setDorp: (r, l) => rebuildDorp(r, l), goCam, get werkbon() { return werkbon; }, get task() { return task; }, CAMS, naarWijk, makeTask, bouwTask, net, zwakste, reeksNodig, startTask, omhoog, telMee, kiesStap, renderNiveau, openOuder, tekstNr, records, keur, pakStats, leesStats, vandaag, get roadPieces() { return roadPieces; }, get spel() { return spel; }, get speechEnd() { return speechEnd; } };

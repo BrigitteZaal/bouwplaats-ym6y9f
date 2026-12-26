@@ -13,7 +13,7 @@ export const LABELS = ['M3', 'E3', 'M4', 'E4'];
 export const NIV = {
   tellen: ['M3', 'M3', 'M3', 'E3', 'M4', 'E4'], erbij: ['M3', 'M3', 'M3', 'E3', 'M4', 'E4'], eraf: ['M3', 'M3', 'M3', 'E3', 'M4', 'E4'],
   splitsen: ['M3', 'M3', 'M3', 'E3', 'M4', 'E4'], tien_en: ['M3', 'M3', 'M3', 'E3', 'M4', 'E4'],
-  sprong: ['E3', 'E3', 'M4', 'M4', 'E4', 'E4'], tiental: ['M3', 'E3', 'M4', 'E4'], tientallen: ['E3', 'E3', 'M4', 'E4'],
+  sprong: ['M3', 'E3', 'M4', 'M4', 'E4', 'E4'], tiental: ['M3', 'E3', 'M4', 'E4'], tientallen: ['E3', 'E3', 'M4', 'E4'],
   verhaal: ['M3', 'E3', 'E3', 'M4', 'E4'],
   klok: ['M3', 'E3', 'M4', 'E4'], geld: ['M3', 'E3', 'M4', 'E4'], meten: ['M3', 'E3', 'M4', 'E4'],
   spellen: ['M3', 'M3', 'M3', 'E3', 'M4', 'E4'], lezen: ['M3', 'M3', 'M3', 'E3', 'M4', 'E4'],
@@ -28,12 +28,12 @@ export function doelIdx(d = new Date()) {
   return n < 202703 ? 0 : n < 202708 ? 1 : n < 202803 ? 2 : 3;
 }
 export const WAT = {   // wat er bij elk Cito-moment geoefend wordt, voor het ouderscherm
-  tellen: { M3: 'tellen tot 10', E3: 'getallen tot 50', M4: 'getallen tot 100', E4: 'getallen tot 1000' },
+  tellen: { M3: 'getallen tot 20, vooruit en terug', E3: 'getallen tot 50', M4: 'getallen tot 100', E4: 'getallen tot 1000' },
   erbij: { M3: 'erbij tot 10', E3: 'erbij tot 20, over de tien', M4: 'erbij tot 100, zoals 28 + 6', E4: 'erbij tot 100, zoals 47 + 36' },
   eraf: { M3: 'eraf tot 10', E3: 'eraf tot 20, over de tien', M4: 'eraf tot 100, zoals 52 − 6', E4: 'eraf tot 100, zoals 83 − 47' },
   splitsen: { M3: 'aanvullen tot 10', E3: 'aanvullen tot 20', M4: 'aanvullen tot het tiental', E4: 'aanvullen, zoals 38 + ? = 54' },
   tien_en: { M3: '10 en nog wat', E3: 'tientallen en lossen tot 50', M4: 'tientallen en lossen tot 100', E4: 'honderdtallen, tientallen, lossen' },
-  sprong: { E3: 'sprongen van 2, 5 en 10', M4: 'tafels van 2, 5 en 10', E4: 'tafels van 3 en 4, en delen' },
+  sprong: { M3: 'sprongen van 2 tot 20', E3: 'sprongen van 2, 5 en 10', M4: 'tafels van 2, 5 en 10', E4: 'tafels van 3 en 4, en delen' },
   tiental: { M3: 'aanvullen tot 10', E3: 'tot 20 en 30', M4: 'tot elk tiental', E4: 'zoals 38 + ? = 70' },
   tientallen: { E3: 'hele tientallen', M4: 'hele tientallen tot 100', E4: 'zoals 45 + 30' },
   verhaal: { M3: 'verhaaltjes tot 10', E3: 'verhaaltjes tot 20', M4: 'verhaaltjes tot 100', E4: 'keer, delen en twee stappen' },
@@ -216,26 +216,28 @@ const MND = [['januari', 31], ['februari', 28], ['maart', 31], ['april', 30], ['
 /* Maakt een opgave voor een stap; geeft null als game.js de opgave zelf maakt (de oude stappen). */
 export function maakSom(type, lv) {
   const L = labelVan(type, lv);
-  if (type === 'tellen' && lv >= 4) {
-    const max = L === 'E3' ? 50 : L === 'M4' ? 100 : 1000;
+  if (type === 'tellen' && lv >= 2) {
+    const max = L === 'M3' ? 20 : L === 'E3' ? 50 : L === 'M4' ? 100 : 1000;
     if (Math.random() < .25) {
       const groot = Math.random() < .5; let xs;
       if (L === 'E4') { const [p, q, r] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3); xs = [[p, q, r], [p, r, q], [q, p, r], [r, q, p]].map(z => Number(z.join(''))); }
+      else if (L === 'M3') { const p = rand(lv === 2 ? 5 : 11, 17); xs = [p, p + 1, p + 2, p + 3]; if (lv === 2) xs = shuffle([rand(3, 6), rand(7, 10), rand(11, 14), rand(15, 20)]); }
       else { const hi = max / 10 - 1, p = rand(1, hi), q = rand(1, hi - 1), qq = q >= p ? q + 1 : q; xs = [p * 10 + qq, qq * 10 + p, p * 10 + (qq + 3) % 10, qq * 10 + (p + 4) % 10]; xs = [...new Set(xs)]; while (xs.length < 4) { const v = rand(11, max - 1); if (!xs.includes(v)) xs.push(v); } }
       const ans = groot ? Math.max(...xs) : Math.min(...xs), vr = groot ? QPIECES[0] : QPIECES[1];
       return { answer: ans, choices: shuffle(xs), sign: groot ? 'grootst?' : 'kleinst?', text: vr, say: vr,
         u: () => ({ title: vr, visual: hteSvg(ans), text: `${L === 'E4' ? 'Kijk eerst naar de honderdtallen, dan naar de tientallen en dan pas naar de lossen.' : QPIECES[13]} ${ans} is het ${groot ? 'grootst' : 'kleinst'}.`, say: L === 'E4' ? QPIECES[12] : QPIECES[13] }) };
     }
-    const step = L === 'E3' ? pick([1, 1, -1, -1, 2, 10, 5]) : L === 'M4' ? pick([1, -1, 10, 10, -10, 2, -2, 5]) : pick([1, -1, 10, -10, 100, 25, 50, 2]);
+    const step = L === 'M3' ? (lv === 2 ? pick([1, 1, -1]) : pick([1, -1, -1, 2, -2, 5])) : L === 'E3' ? pick([1, 1, -1, -1, 2, 10, 5]) : L === 'M4' ? pick([1, -1, 10, 10, -10, 2, -2, 5]) : pick([1, -1, 10, -10, 100, 25, 50, 2]);
     const len = 4, sp = Math.abs(step) * (len - 1); let st;
-    if (L === 'E3') st = Math.abs(step) === 1 ? pick([17, 18, 27, 28, 36, 37, 38, 19, 29, 46]) : step === 2 ? 2 * rand(7, 21) : step === 5 ? 5 * rand(2, 6) : 10 * rand(1, 2);
+    if (L === 'M3') st = step === 5 ? 5 * rand(0, 1) : rand(lv === 2 ? 4 : 7, 20 - sp);
+    else if (L === 'E3') st = Math.abs(step) === 1 ? pick([17, 18, 27, 28, 36, 37, 38, 19, 29, 46]) : step === 2 ? 2 * rand(7, 21) : step === 5 ? 5 * rand(2, 6) : 10 * rand(1, 2);
     else if (L === 'M4') st = Math.abs(step) === 10 ? rand(1, 69) : Math.abs(step) === 5 ? 5 * rand(8, 17) : Math.abs(step) === 2 ? rand(40, 92) : pick([57, 58, 67, 68, 78, 88, 96, 97, 48, 59, 69, 79]);
     else st = Math.abs(step) === 1 ? pick([197, 198, 297, 298, 398, 498, 597, 698, 799, 107, 899]) : Math.abs(step) === 10 ? pick([170, 280, 380, 460, 570, 680, 790, 145, 263, 372]) : step === 100 ? rand(1, 6) * 100 + pick([0, 50, 25]) : step === 2 ? pick([196, 296, 396, 498, 596]) : step * rand(2, 14);
     let v = Array.from({ length: len }, (_, i) => st + i * Math.abs(step)).map(x => x);
     if (v[len - 1] > max) v = v.map(x => x - (v[len - 1] - max));
     if (step < 0) v.reverse();
     const gap = pick([3, 3, 3, 2, 1]), ans = v[gap];
-    return { answer: ans, values: v, gap, sign: '1 2 3 ?', choices: keuzes(ans, [ans + 10, ans - 10, ans + 1, ans - 1, ans + step, ans - step].filter(x => !v.includes(x) || x === ans), max),
+    return { answer: ans, values: v, gap, sign: '1 2 3 ?', choices: keuzes(ans, [ans + 10, ans - 10, ans + 1, ans - 1, ans + step, ans - step, ...(L === 'M3' ? shuffle([ans + 2, ans - 2, ans - 4, ans - 5, ans + 3]) : [])].filter(x => x >= 0 && !v.includes(x) || x === ans), max),
       text: `Welk getal hoort op het lege bordje?<span class="q-rij">${v.map((x, i) => `<span class="q-cel ${i === gap ? 'leeg' : ''}">${i === gap ? '?' : x}</span>`).join('')}</span>`, say: 'Welk getal komt in het lege hokje?',
       u: () => ({ title: step > 0 ? 'De rij springt verder' : 'De rij springt terug', visual: sprongSvg(v), text: `Kijk wat er steeds ${step > 0 ? 'bij komt' : 'af gaat'}: ${Math.abs(step)}. De rij is: ${v.join(', ')}. Op het lege bordje hoort ${ans}.`, say: QPIECES[11] }) };
   }

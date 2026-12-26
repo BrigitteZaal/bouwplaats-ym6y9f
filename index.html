@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 32%22%3E%3Cpath d=%22M4 24a16 16 0 0 1 32 0z%22 fill=%22%23FFC61A%22/%3E%3C/svg%3E">
 <title>Raffs Bouwplaats</title>
 <link href="fonts/fonts.css" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=6">
+<link rel="stylesheet" href="./style.css?v=7">
 <script type="importmap">
 { "imports": { "three": "./lib/three.module.js" } }
 </script>
@@ -216,7 +216,7 @@
     <h2>Voor ouders</h2>
     <div class="niv-kop"><h2>Niveau van Raff</h2><p class="note">M3 en E3 zijn midden en eind groep 3, M4 en E4 midden en eind groep 4. Groen is gehaald, geel is waar hij nu aan werkt. Raff ziet deze letters niet.</p></div>
     <div id="nivBox"></div>
-    <p class="note">Dit overzicht laat zien wat Raff in het spel goed maakt. Het is geen officiële Cito-score. Alleen zijn eerste poging zonder hulp telt mee. Bij 8 van de 10 goed, of 5 goed achter elkaar, gaat hij een niveau omhoog. Bij veel fouten gaat hij vanzelf een stap terug. Je kunt een stap ook zelf kiezen.</p>
+    <p class="note">Dit overzicht laat zien wat Raff in het spel goed maakt. Het is geen officiële Cito-score. Alleen zijn eerste poging zonder hulp telt mee. Doet hij het foutloos, dan gaat hij na 3 goede antwoorden achter elkaar een niveau omhoog. Maakt hij er fouten in, dan zijn er 4 nodig. Bij lezen en woorden is het er een meer, omdat gokken daar makkelijker is. Bij veel fouten gaat hij vanzelf een stap terug. Je kunt een stap ook zelf kiezen.</p>
     <h2 class="inst-kop">Instellingen</h2>
     <div class="setting">
       <label>Uitleg na fouten</label>
@@ -233,9 +233,10 @@
     <div class="setting">
       <label>Werkbon</label>
       <div class="seg" data-key="focus">
-        <button data-v="mix">Mix</button><button data-v="shovel">Shovel</button><button data-v="graver">Minigraver</button><button data-v="kraan">Kraan</button><button data-v="dieplader">Dieplader</button><button data-v="bordjes">Lezen</button><button data-v="woorden">Woorden</button><button data-v="tafel">Tekentafel</button>
+        <button data-v="mix">Mix</button><button data-v="groei">Groeiklus</button><button data-v="shovel">Shovel</button><button data-v="graver">Minigraver</button><button data-v="kraan">Kraan</button><button data-v="dieplader">Dieplader</button><button data-v="bordjes">Lezen</button><button data-v="woorden">Woorden</button><button data-v="tafel">Tekentafel</button>
       </div>
     </div>
+    <p class="note">Groeiklus: tien opgaven uit de twee onderdelen waar Raff nu het laagst staat.</p>
     <div class="setting">
       <label>Bonusklus dieplader (sprongen, tafels, verhaaltjes)</label>
       <div class="seg" data-key="bonus">
@@ -293,6 +294,6 @@
 </div>
 
 <div id="debug" class="hidden"></div>
-<script type="module" src="./game.js?v=6"></script>
+<script type="module" src="./game.js?v=7"></script>
 </body>
 </html>
